@@ -21,3 +21,8 @@ ddns_install_script: |
 ddns_install_cron: |
   touch /etc/crontabs/root
   grep -qxF '{{ ddns_cron }}' /etc/crontabs/root || { echo '{{ ddns_cron }}' >> /etc/crontabs/root; /etc/init.d/cron restart; echo CHANGED; }
+ddns_remove: |
+  c=''
+  grep -qxF '{{ ddns_cron }}' /etc/crontabs/root 2>/dev/null && { grep -vxF '{{ ddns_cron }}' /etc/crontabs/root > /tmp/crontab; mv /tmp/crontab /etc/crontabs/root; /etc/init.d/cron restart; c=1; }
+  for f in {{ ddns_script }} /etc/ddns.secret; do [ -e "$f" ] && { rm "$f"; c=1; }; done
+  [ -n "$c" ] && echo CHANGED || true

@@ -1,0 +1,19 @@
+- name: Probe the public address from outside
+  ansible.builtin.wait_for:
+    host: "{{ inventory_hostname }}"
+    port: "{{ item }}"
+    timeout: 4
+    state: started
+  delegate_to: localhost
+  become: false
+  loop: "{{ public_ports + closed_ports }}"
+  register: probe
+  failed_when: false
+  tags: [tower]
+
+- name: Assert only the public ports answer
+  ansible.builtin.assert:
+    that:
+      - (probe.results | rejectattr('failed', 'defined') | selectattr('elapsed', 'defined') | rejectattr('msg', 'defined') | map(attribute='item') | list | sort) == (public_ports | sort)
+    fail_msg: "open: {{ probe.results | rejectattr('msg', 'defined') | map(attribute='item') | list }}"
+  tags: [tower]

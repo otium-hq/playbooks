@@ -1,6 +1,10 @@
 # Pinned versions and settings for every role. Secrets come from the environment (see template-secrets.env).
 domain: juno.casa
 ddns:
-  hosts: ["@", "*"]           # records kept on the house's public IPv4
+  hosts: []                   # records kept on the house's public IPv4; empty while DNS points at the tower's tunnel IP
   minutes: 5                  # cron interval
   nameserver: dns1.registrar-servers.com
+public_ports: [8922, 80, 443]       # the only ports the tower answers on its public address
+closed_ports: [5432, 6379, 9000, 3000, 9090, 8666, 8123]
+retired_compose: [grafana, prometheus, fdroid-nginx]   # stacks under ~/docker that must stay down
+retired_services: [minio]

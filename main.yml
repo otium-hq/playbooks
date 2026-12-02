@@ -12,6 +12,8 @@
   become: true
   vars_files:
     - cfg.yml
+  roles:
+    - tower
 
 - name: Mini
   hosts: mini

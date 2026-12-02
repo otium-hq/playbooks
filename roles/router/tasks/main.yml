@@ -11,26 +11,36 @@
   register: secret
   changed_when: "'CHANGED' in secret.stdout"
   no_log: true
+  when: ddns.hosts | length > 0
   tags: [router]
 
 - name: Install the DDNS update script
   ansible.builtin.raw: "{{ ddns_install_script }}"
   register: script
   changed_when: "'CHANGED' in script.stdout"
+  when: ddns.hosts | length > 0
   tags: [router]
 
 - name: Schedule the DDNS update
   ansible.builtin.raw: "{{ ddns_install_cron }}"
   register: crontab
   changed_when: "'CHANGED' in crontab.stdout"
+  when: ddns.hosts | length > 0
   tags: [router]
 
 - name: Push the records now
   ansible.builtin.raw: "{{ ddns_script }} && logread -e ddns | tail -2"
   register: push
-  when: not ansible_check_mode
+  when: not ansible_check_mode and ddns.hosts | length > 0
   changed_when: false
   failed_when: "'update failed' in push.stdout"
+  tags: [router]
+
+- name: Remove DDNS from the router
+  ansible.builtin.raw: "{{ ddns_remove }}"
+  register: removed
+  changed_when: "'CHANGED' in removed.stdout"
+  when: ddns.hosts | length == 0
   tags: [router]
 
 - name: Verify every DDNS record points at the WAN IPv4
@@ -49,9 +59,10 @@
   check_mode: false
   tags: [router]
 
-- name: Assert DNS and cron are in place
+- name: Assert DDNS matches cfg.yml
   ansible.builtin.assert:
     that:
-      - records.results | map(attribute='stdout') | map('trim') | unique | list == [wan.stdout | trim]
-      - cron.stdout | trim == ddns_cron
+      # Reason: no hosts means DNS points elsewhere (the tower's tunnel IP), so the router must stay out of it
+      - (cron.stdout | trim == ddns_cron) == (ddns.hosts | length > 0)
+      - ddns.hosts | length == 0 or records.results | map(attribute='stdout') | map('trim') | unique | list == [wan.stdout | trim]
   tags: [router]
