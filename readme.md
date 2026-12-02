@@ -1,0 +1,38 @@
+# Playbooks 📜
+
+![](https://img.shields.io/gitlab/pipeline-status/otium-hq/playbooks?branch=main&logo=gitlab)
+![](https://img.shields.io/badge/ansible-gray?logo=ansible)
+
+## 📖 About
+
+Ansible for the two OTIUM servers: the tower runs the home, media and life services, the mini PC runs the models and the OpenClaw gateway. Versions live in `cfg.yml`, secret names in `template-secrets.env`. See the [system](../otium/readme.md).
+
+## Diagrams
+
+```plantuml
+rectangle "tower.juno.casa" as tower #line.dashed {
+    rectangle caddy
+    rectangle home_assistant
+    rectangle music_assistant
+    queue snapserver
+    rectangle speech
+    collections media
+    collections acquire
+    rectangle wger
+    collections life
+}
+
+rectangle "mini.juno.casa" as mini #line.dashed {
+    person ollama
+    rectangle openclaw_gateway
+}
+
+rectangle playbooks #line.dashed {
+    rectangle main.yml
+    rectangle cfg.yml
+}
+
+main.yml -u-> tower: ssh
+main.yml -u-> mini: ssh
+cfg.yml -r- main.yml
+```

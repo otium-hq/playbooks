@@ -1,0 +1,19 @@
+stages:
+  - check
+  - mirror
+
+check:
+  stage: check
+  script:
+    - ansible-playbook -i sample.inventory.ini --syntax-check main.yml
+
+mirror:
+  stage: mirror
+  variables:
+    GIT_STRATEGY: clone
+    GIT_DEPTH: 0
+  script:
+    - git checkout -B main
+    - git push --mirror git@github.com:otium-hq/playbooks.git
+  only:
+    - main

@@ -1,0 +1,11 @@
+- name: Tower
+  hosts: tower
+  become: true
+  vars_files:
+    - cfg.yml
+
+- name: Mini
+  hosts: mini
+  become: true
+  vars_files:
+    - cfg.yml
