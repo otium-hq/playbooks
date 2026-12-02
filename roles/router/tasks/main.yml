@@ -1,0 +1,57 @@
+- name: Read the WAN IPv4
+  ansible.builtin.raw: ". /usr/share/libubox/jshn.sh; json_load \"$(ifstatus wan)\"; json_select ipv4_address; json_select 1; json_get_var a address; echo $a"
+  register: wan
+  changed_when: false
+  check_mode: false
+  tags: [router]
+
+- name: Install the DDNS password
+  # Reason: the dynamic-DNS-only password, so the account API key never lives on the router
+  ansible.builtin.raw: "{{ ddns_install_secret }}"
+  register: secret
+  changed_when: "'CHANGED' in secret.stdout"
+  no_log: true
+  tags: [router]
+
+- name: Install the DDNS update script
+  ansible.builtin.raw: "{{ ddns_install_script }}"
+  register: script
+  changed_when: "'CHANGED' in script.stdout"
+  tags: [router]
+
+- name: Schedule the DDNS update
+  ansible.builtin.raw: "{{ ddns_install_cron }}"
+  register: crontab
+  changed_when: "'CHANGED' in crontab.stdout"
+  tags: [router]
+
+- name: Push the records now
+  ansible.builtin.raw: "{{ ddns_script }} && logread -e ddns | tail -2"
+  register: push
+  when: not ansible_check_mode
+  changed_when: false
+  failed_when: "'update failed' in push.stdout"
+  tags: [router]
+
+- name: Verify every DDNS record points at the WAN IPv4
+  ansible.builtin.command: "dig +short A {{ (item == '@') | ternary(domain, 'x.' ~ domain) }} @{{ ddns.nameserver }}"
+  delegate_to: localhost
+  loop: "{{ ddns.hosts }}"
+  register: records
+  changed_when: false
+  check_mode: false
+  tags: [router]
+
+- name: Read the DDNS cron entry
+  ansible.builtin.raw: "grep -xF '{{ ddns_cron }}' /etc/crontabs/root || true"
+  register: cron
+  changed_when: false
+  check_mode: false
+  tags: [router]
+
+- name: Assert DNS and cron are in place
+  ansible.builtin.assert:
+    that:
+      - records.results | map(attribute='stdout') | map('trim') | unique | list == [wan.stdout | trim]
+      - cron.stdout | trim == ddns_cron
+  tags: [router]

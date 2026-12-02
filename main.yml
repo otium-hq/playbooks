@@ -1,3 +1,12 @@
+- name: Router
+  hosts: router
+  # Reason: OpenWrt has no python, so the role speaks raw shell and skips fact gathering
+  gather_facts: false
+  vars_files:
+    - cfg.yml
+  roles:
+    - router
+
 - name: Tower
   hosts: tower
   become: true

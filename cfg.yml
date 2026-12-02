@@ -1,2 +1,6 @@
 # Pinned versions and settings for every role. Secrets come from the environment (see template-secrets.env).
 domain: juno.casa
+ddns:
+  hosts: ["@", "*"]           # records kept on the house's public IPv4
+  minutes: 5                  # cron interval
+  nameserver: dns1.registrar-servers.com
