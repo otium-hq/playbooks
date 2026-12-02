@@ -14,6 +14,25 @@
 - name: Assert only the public ports answer
   ansible.builtin.assert:
     that:
-      - (probe.results | rejectattr('failed', 'defined') | selectattr('elapsed', 'defined') | rejectattr('msg', 'defined') | map(attribute='item') | list | sort) == (public_ports | sort)
-    fail_msg: "open: {{ probe.results | rejectattr('msg', 'defined') | map(attribute='item') | list }}"
+      # Reason: wait_for sets msg only when the port didn't answer, so no msg = open
+      - (probe.results | selectattr('msg', 'undefined') | map(attribute='item') | list | sort) == (public_ports | sort)
+    fail_msg: "open: {{ probe.results | selectattr('msg', 'undefined') | map(attribute='item') | list | sort }}, expected {{ public_ports | sort }}"
+  tags: [tower]
+
+- name: List sockets reachable on the public address
+  # Reason: catches any listener, not just the ports we thought to probe
+  ansible.builtin.shell: >-
+    ss -Hltn | awk '{print $4}'
+    | grep -E '^(0\.0\.0\.0|\*|\[::\]|{{ inventory_hostname | regex_escape }}):'
+    | sed -E 's/.*:([0-9]+)$/\1/' | sort -un
+  register: listeners
+  changed_when: false
+  check_mode: false
+  tags: [tower]
+
+- name: Assert nothing else listens publicly
+  ansible.builtin.assert:
+    that:
+      - listeners.stdout_lines | map('int') | difference(public_ports) | list == []
+    fail_msg: "listening publicly beyond {{ public_ports }}: {{ listeners.stdout_lines | map('int') | difference(public_ports) | list }}"
   tags: [tower]
