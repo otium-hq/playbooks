@@ -1,0 +1,53 @@
+- name: The API answers through Caddy
+  ansible.builtin.uri:
+    url: "https://wger.{{ domain }}/api/v2/version/"
+  register: version
+  # Reason: a new site waits a few seconds for its certificate, and a restarting upstream 502s
+  until: version.status not in [-1, 502]
+  retries: 12
+  delay: 5
+  delegate_to: localhost
+  become: false
+
+- name: Fetch the login page
+  ansible.builtin.uri:
+    url: "https://wger.{{ domain }}/en/user/login"
+    return_content: true
+  register: login_page
+  delegate_to: localhost
+  become: false
+
+- name: Caddy serves the static files
+  ansible.builtin.uri:
+    url: "https://wger.{{ domain }}{{ login_page.content | regex_search('/static/[^\"]+\\.css') }}"
+  delegate_to: localhost
+  become: false
+
+- name: The default admin password is gone
+  # Reason: checked in Django, not by a failed login, so reruns never trip the axes lockout
+  ansible.builtin.command: >-
+    docker compose -p wger exec -T web python3 manage.py shell -c
+    "from django.contrib.auth.models import User; print(User.objects.get(username='admin').check_password('adminadmin'))"
+  register: default_pw
+  changed_when: false
+  failed_when: default_pw.stdout_lines[-1] != 'False'
+
+- name: The admin password from the secrets logs in
+  ansible.builtin.uri:
+    url: "https://wger.{{ domain }}/allauth/app/v1/auth/login"
+    method: POST
+    body_format: json
+    body: { username: admin, password: "{{ lookup('env', 'WGER_ADMIN_PASSWORD') }}" }
+  no_log: true
+  delegate_to: localhost
+  become: false
+
+- name: PowerSync answers under /ps/
+  ansible.builtin.uri:
+    url: "https://wger.{{ domain }}/ps/probes/liveness"
+  register: ps
+  until: ps.status == 200
+  retries: 12
+  delay: 5
+  delegate_to: localhost
+  become: false

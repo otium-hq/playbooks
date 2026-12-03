@@ -13,7 +13,7 @@ services:
       OPENCLAW_DISABLE_BONJOUR: "1"
       OPENCLAW_NO_AUTO_UPDATE: "1"
       CLAWHUB_DISABLE_TELEMETRY: "1"
-      TZ: America/Chicago
+      TZ: "{{ timezone }}"
     volumes:
       - {{ openclaw.dir }}/state:/home/node/.openclaw
     cap_drop: [NET_RAW, NET_ADMIN]

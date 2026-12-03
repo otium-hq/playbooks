@@ -1,5 +1,6 @@
 # Pinned versions and settings for every role. Secrets come from the environment (see template-secrets.env).
 domain: juno.casa
+timezone: America/Chicago
 ddns:
   hosts: []                   # records kept on the house's public IPv4; empty while DNS points at the tower's tunnel IP
   minutes: 5                  # cron interval
@@ -25,6 +26,14 @@ comfyui:
   dir: /srv/comfyui
   port: 8188                        # loopback only
   gpu: 1                            # GPU 0 is Ollama's first pick
+wger:
+  image: registry.gitlab.com/otium-hq/wger:2.7.0-6e04e61f   # our fork, built by its CI
+  powersync_image: journeyapps/powersync-service:1.29.1
+  postgres_image: postgres:15.20-alpine
+  redis_image: redis:8.12.0-alpine
+  dir: /srv/wger
+  port: 8002                        # loopback; Caddy fronts it as wger.<domain>
+  powersync_port: 8003              # loopback; served under wger.<domain>/ps/
 legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate from, then delete
 home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0

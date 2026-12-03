@@ -16,6 +16,7 @@
     - tower
     - home_assistant
     - speech
+    - wger
 
 - name: Mini
   hosts: mini
