@@ -1,4 +1,8 @@
 # Managed by playbooks/roles/open_wearables. From the upstream Docker deployment guide.
+# Reason: reach host services (Garage via Caddy) by their public names without leaving the box
+x-host-services: &host_services
+  - "s3.{{ domain }}:host-gateway"
+
 services:
   db:
     image: {{ open_wearables.postgres_image }}
@@ -28,6 +32,7 @@ services:
     image: {{ open_wearables.backend_image }}
     command: scripts/start/app.sh
     env_file: ow.env
+    extra_hosts: *host_services
     ports: ["127.0.0.1:{{ open_wearables.port }}:8000"]
     depends_on:
       db: { condition: service_healthy }
@@ -44,6 +49,7 @@ services:
     image: {{ open_wearables.backend_image }}
     command: scripts/start/worker.sh
     env_file: ow.env
+    extra_hosts: *host_services
     stop_grace_period: 120s
     depends_on:
       app: { condition: service_healthy }
@@ -53,6 +59,7 @@ services:
     image: {{ open_wearables.backend_image }}
     command: scripts/start/beat.sh
     env_file: ow.env
+    extra_hosts: *host_services
     depends_on:
       app: { condition: service_healthy }
     restart: unless-stopped

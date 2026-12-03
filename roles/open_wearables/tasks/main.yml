@@ -35,6 +35,17 @@
   ansible.builtin.meta: flush_handlers
   tags: [open_wearables]
 
+- name: The app reaches its Garage bucket
+  # Reason: Apple Health imports upload to S3; checks the app's own client, creds and the route to s3.<domain>
+  ansible.builtin.command: >-
+    docker compose -p open-wearables exec -T app uv run python -c
+    "from app.config import settings; from app.services.s3_client import create_s3_client;
+    c = create_s3_client(); c.put_object(Bucket=settings.aws_bucket_name, Key='playbook-check', Body=b'ok');
+    assert c.get_object(Bucket=settings.aws_bucket_name, Key='playbook-check')['Body'].read() == b'ok';
+    c.delete_object(Bucket=settings.aws_bucket_name, Key='playbook-check')"
+  changed_when: false
+  tags: [open_wearables]
+
 - name: Route wearables.{{ domain }}
   ansible.builtin.include_role:
     name: caddy

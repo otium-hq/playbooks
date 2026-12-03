@@ -19,6 +19,8 @@ rectangle "tower.juno.casa" as tower #line.dashed {
     collections media
     collections acquire
     rectangle wger
+    rectangle open_wearables
+    database garage
     collections life
 }
 

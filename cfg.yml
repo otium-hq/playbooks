@@ -43,6 +43,18 @@ open_wearables:
   port: 8004                        # API, loopback; Caddy serves it under wearables.<domain>/api/
   portal_port: 8005                 # developer portal, loopback
   admin_email: "admin@{{ domain }}"
+garage:
+  version: v2.6.0
+  # Reason: upstream publishes no checksums; this is the binary we vetted on 2026-12-03
+  sha256: c270bd65431ca32f0b0d5df23bab71e3b64a08517fdf9037968f146ed17c51c7
+  dir: /var/lib/garage
+  s3_port: 3900                     # loopback; Caddy fronts it as s3.<domain>
+  rpc_port: 3901                    # loopback, single node
+  admin_port: 3903                  # loopback
+  buckets:                          # one bucket + key per app; key from <key_env>_KEY_ID / _SECRET
+    - name: open-wearables
+      key_env: OPEN_WEARABLES_S3
+      cors_origins: ["https://wearables.{{ domain }}"]
 legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate from, then delete
 home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0
