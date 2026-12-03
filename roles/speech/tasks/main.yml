@@ -1,0 +1,57 @@
+- name: Find the hand-built stack
+  ansible.builtin.stat:
+    path: "{{ legacy_compose_root }}/speech/docker-compose.yml"
+  register: legacy
+  tags: [speech]
+
+- name: Stop the hand-built stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ legacy_compose_root }}/speech"
+    state: absent
+  when: legacy.stat.exists
+  tags: [speech]
+
+- name: Create the project dir
+  ansible.builtin.file:
+    path: "{{ speech.dir }}"
+    state: directory
+    mode: "0755"
+  tags: [speech]
+
+- name: Write the compose project
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ speech.dir }}/compose.yml"
+    mode: "0644"
+  tags: [speech]
+
+- name: Start speech
+  community.docker.docker_compose_v2:
+    project_src: "{{ speech.dir }}"
+    files: [compose.yml]
+    # Reason: same project name as the old stack, so the downloaded models volume carries over
+    project_name: speech
+    wait: true
+  tags: [speech]
+
+- name: Speaches answers
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8001/health
+  register: health
+  until: health.status == 200
+  retries: 30
+  delay: 5
+  tags: [speech]
+
+- name: Wyoming bridge listens
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 10300
+    timeout: 60
+  tags: [speech]
+
+- name: Delete the hand-built stack
+  ansible.builtin.file:
+    path: "{{ legacy_compose_root }}/speech"
+    state: absent
+  tags: [speech]

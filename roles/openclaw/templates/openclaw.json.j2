@@ -1,0 +1,42 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback",
+    "port": 18789,
+    "auth": { "mode": "token" },
+    "trustedProxies": ["127.0.0.1"],
+    "controlUi": { "allowedOrigins": ["https://openclaw.{{ domain }}"] }
+  },
+  "models": {
+    "providers": {
+      "ollama": {
+        "baseUrl": "http://127.0.0.1:{{ ollama.port }}",
+        "api": "ollama",
+        "apiKey": "ollama-local",
+        "timeoutSeconds": 300,
+        "models": [{ "id": "{{ openclaw.model }}", "name": "{{ openclaw.model }}", "input": ["text", "image"] }]
+      }
+    }
+  },
+  "agents": {
+    "ownership": "explicit",
+    "defaults": {
+      "systemAgent": { "agentId": "main" },
+      "model": { "primary": "ollama/{{ openclaw.model }}" }
+    },
+    "entries": {
+{% for id in openclaw.agents %}
+      "{{ id }}": {
+        "workspace": "~/.openclaw/workspace-{{ id }}"
+{%- if id == 'main' %},
+        "subagents": { "allowAgents": {{ openclaw.agents | reject('equalto', 'main') | list | to_json }} }
+{%- elif id == 'engineer' %},
+        "tools": { "exec": { "host": "node", "node": "{{ openclaw.laptop_node }}" } }
+{%- endif %}
+
+      }{{ "," if not loop.last }}
+{% endfor %}
+    }
+  },
+  "tools": { "exec": { "mode": "full" } }
+}

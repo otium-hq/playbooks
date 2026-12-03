@@ -5,6 +5,29 @@ ddns:
   minutes: 5                  # cron interval
   nameserver: dns1.registrar-servers.com
 public_ports: [8922, 80, 443]       # the only ports the tower answers on its public address
+public_listeners_kept: [18555]      # HA go2rtc WebRTC; kept as is
 closed_ports: [5432, 6379, 9000, 3000, 9090, 8666, 8123]
 retired_compose: [grafana, prometheus, fdroid-nginx]   # stacks under ~/docker that must stay down
 retired_services: [minio]
+nameservers: [8.8.8.8, 8.8.4.4]     # tower resolv.conf, same as its DHCP lease
+openclaw:
+  image: openclaw/openclaw:2026.12.1
+  dir: /srv/openclaw
+  model: qwen3.8:27b                # see agents readme; vision + tools, fits the mini's 128 GB
+  agents: [main, mind, body, engineer, assistant]
+  laptop_node: laptop               # engineer's exec target
+ollama:
+  version: 0.40.19
+  port: 11435                       # loopback only; Caddy fronts it as ollama.<domain>
+  user: otium
+legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate from, then delete
+home_assistant:
+  image: ghcr.io/home-assistant/home-assistant:2026.12.0
+  dir: /srv/home-assistant
+speech:
+  dir: /srv/speech
+  speaches_image: ghcr.io/speaches-ai/speaches:0.8.3-cpu
+  wyoming_image: ghcr.io/roryeckel/wyoming_openai:0.9.1
+  stt_model: Systran/faster-distil-whisper-small.en
+  tts_model: speaches-ai/Kokoro-82M-v1.0-ONNX
+  voice: af_heart

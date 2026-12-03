@@ -14,9 +14,19 @@
     - cfg.yml
   roles:
     - tower
+    - home_assistant
+    - speech
 
 - name: Mini
   hosts: mini
   become: true
   vars_files:
     - cfg.yml
+
+- name: AI
+  hosts: ai
+  become: true
+  vars_files:
+    - cfg.yml
+  roles:
+    - openclaw

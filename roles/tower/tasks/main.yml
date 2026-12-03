@@ -1,3 +1,16 @@
+- name: Point DNS at the DHCP nameservers
+  ansible.builtin.copy:
+    dest: /etc/resolv.conf
+    content: "{% for ns in nameservers %}nameserver {{ ns }}\n{% endfor %}"
+    mode: "0644"
+  tags: [tower]
+
+- name: Resolve a public name
+  ansible.builtin.command: getent hosts ollama.com
+  changed_when: false
+  check_mode: false
+  tags: [tower]
+
 - name: Probe the public address from outside
   ansible.builtin.wait_for:
     host: "{{ inventory_hostname }}"
@@ -33,6 +46,6 @@
 - name: Assert nothing else listens publicly
   ansible.builtin.assert:
     that:
-      - listeners.stdout_lines | map('int') | difference(public_ports) | list == []
-    fail_msg: "listening publicly beyond {{ public_ports }}: {{ listeners.stdout_lines | map('int') | difference(public_ports) | list }}"
+      - listeners.stdout_lines | map('int') | difference(public_ports + public_listeners_kept) | list == []
+    fail_msg: "listening publicly beyond {{ public_ports + public_listeners_kept }}: {{ listeners.stdout_lines | map('int') | difference(public_ports + public_listeners_kept) | list }}"
   tags: [tower]

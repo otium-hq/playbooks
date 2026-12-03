@@ -1,0 +1,114 @@
+- name: Install the pinned Ollama
+  ansible.builtin.shell: >-
+    ollama -v 2>/dev/null | grep -q ' {{ ollama.version }}$'
+    || { curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION={{ ollama.version }} sh >/dev/null && echo installed; }
+  register: ollama_install
+  changed_when: "'installed' in ollama_install.stdout"
+  tags: [openclaw]
+
+- name: Keep Ollama on loopback
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ollama.service.d/override.conf
+    content: |
+      [Service]
+      Environment="OLLAMA_HOST=127.0.0.1:{{ ollama.port }}"
+    mode: "0644"
+  register: ollama_unit
+  tags: [openclaw]
+
+- name: Restart Ollama on changes
+  ansible.builtin.systemd_service:
+    name: ollama
+    state: restarted
+    daemon_reload: true
+  when: ollama_install.changed or ollama_unit.changed
+  tags: [openclaw]
+
+- name: Wait for Ollama
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ ollama.port }}"
+  tags: [openclaw]
+
+- name: Pull the default model
+  ansible.builtin.shell: ollama list | grep -q '^{{ openclaw.model }} ' || { ollama pull {{ openclaw.model }} >/dev/null && echo pulled; }
+  environment:
+    OLLAMA_HOST: "127.0.0.1:{{ ollama.port }}"
+  register: pull
+  changed_when: "'pulled' in pull.stdout"
+  tags: [openclaw]
+
+- name: Create the state dirs
+  ansible.builtin.file:
+    path: "{{ openclaw.dir }}/state/workspace-{{ item }}"
+    state: directory
+    # Reason: the image runs as node (uid 1000)
+    owner: "1000"
+    group: "1000"
+    mode: "0700"
+  loop: "{{ openclaw.agents }}"
+  tags: [openclaw]
+
+- name: Ship each agent's workspace from the agents repo
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../agents/workspaces/{{ item }}/"
+    dest: "{{ openclaw.dir }}/state/workspace-{{ item }}/"
+    owner: "1000"
+    group: "1000"
+    mode: "0600"
+  loop: "{{ openclaw.agents }}"
+  notify: Restart openclaw
+  tags: [openclaw]
+
+- name: Seed USER.md from the owner's local config
+  # Reason: personal, so it lives outside git; seeded once because the agent keeps it current
+  ansible.builtin.copy:
+    src: ~/.config/otium/USER.md
+    dest: "{{ openclaw.dir }}/state/workspace-main/USER.md"
+    owner: "1000"
+    group: "1000"
+    mode: "0600"
+    force: false
+  tags: [openclaw]
+
+- name: Write the gateway config
+  ansible.builtin.template:
+    src: openclaw.json.j2
+    dest: "{{ openclaw.dir }}/state/openclaw.json"
+    owner: "1000"
+    group: "1000"
+    mode: "0600"
+    # Reason: checks the rendered file in a throwaway state dir, so a live gateway's lock doesn't block it
+    validate: >-
+      docker run --rm --user root -v %s:/tmp/openclaw.json:ro
+      -e OPENCLAW_STATE_DIR=/tmp/state -e OPENCLAW_CONFIG_PATH=/tmp/openclaw.json
+      {{ openclaw.image }} node dist/index.js config validate
+  notify: Restart openclaw
+  tags: [openclaw]
+
+- name: Write the compose project
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ openclaw.dir }}/compose.yml"
+    mode: "0644"
+  tags: [openclaw]
+
+- name: Write the gateway secrets
+  ansible.builtin.copy:
+    dest: "{{ openclaw.dir }}/.env"
+    content: "OPENCLAW_GATEWAY_TOKEN={{ lookup('env', 'OPENCLAW_GATEWAY_TOKEN') | mandatory }}\n"
+    mode: "0600"
+  no_log: true
+  tags: [openclaw]
+
+- name: Start the gateway and wait until healthy
+  community.docker.docker_compose_v2:
+    project_src: "{{ openclaw.dir }}"
+    files: [compose.yml]
+    wait: true
+    wait_timeout: 120
+  tags: [openclaw]
+
+- name: Include the Caddy routes
+  ansible.builtin.include_tasks: caddy.yml
+  tags: [openclaw]

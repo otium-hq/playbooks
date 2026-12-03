@@ -1,0 +1,29 @@
+# Managed by playbooks/roles/speech.
+services:
+  speaches:
+    image: {{ speech.speaches_image }}
+    restart: unless-stopped
+    ports: ["127.0.0.1:8001:8000"]
+    environment:
+      ENABLE_UI: "false"
+      WHISPER__COMPUTE_TYPE: int8
+      PRELOAD_MODELS: '{{ [speech.stt_model, speech.tts_model] | to_json }}'
+    volumes:
+      - hf-hub-cache:/home/ubuntu/.cache/huggingface/hub
+  wyoming-openai:
+    # Bridges Home Assistant's Wyoming protocol to Speaches
+    image: {{ speech.wyoming_image }}
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      WYOMING_URI: tcp://127.0.0.1:10300
+      WYOMING_LANGUAGES: en
+      STT_BACKEND: SPEACHES
+      STT_OPENAI_URL: http://127.0.0.1:8001/v1
+      STT_MODELS: {{ speech.stt_model }}
+      TTS_BACKEND: SPEACHES
+      TTS_OPENAI_URL: http://127.0.0.1:8001/v1
+      TTS_MODELS: {{ speech.tts_model }}
+      TTS_VOICES: {{ speech.voice }}
+volumes:
+  hf-hub-cache:
