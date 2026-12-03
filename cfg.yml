@@ -20,6 +20,11 @@ ollama:
   version: 0.40.19
   port: 11435                       # loopback only; Caddy fronts it as ollama.<domain>
   user: otium
+comfyui:
+  image: yanwk/comfyui-boot:cu128-slim@sha256:4172d960fe57c630d33f6bd8891aa7ecf55e7768559565c6b74e8d57e44512a9
+  dir: /srv/comfyui
+  port: 8188                        # loopback only
+  gpu: 1                            # GPU 0 is Ollama's first pick
 legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate from, then delete
 home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0

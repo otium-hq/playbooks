@@ -25,6 +25,7 @@ rectangle "tower.juno.casa" as tower #line.dashed {
 rectangle "mini.juno.casa" as mini #line.dashed {
     person ollama
     rectangle openclaw_gateway
+    rectangle comfyui
 }
 
 rectangle playbooks #line.dashed {
