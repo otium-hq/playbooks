@@ -109,6 +109,25 @@
     wait_timeout: 120
   tags: [openclaw]
 
+- name: Home Assistant's chat endpoint answers as main
+  # Reason: HA's conversation agent talks OpenAI chat completions to the gateway
+  ansible.builtin.uri:
+    url: http://127.0.0.1:18789/v1/chat/completions
+    method: POST
+    headers:
+      Authorization: "Bearer {{ lookup('env', 'OPENCLAW_GATEWAY_TOKEN') }}"
+    body_format: json
+    body:
+      model: openclaw/main
+      messages: [{ role: user, content: "Reply with the single word: ok" }]
+    timeout: 300
+  register: chat
+  until: chat.status not in [-1, 502, 503]
+  retries: 12
+  delay: 5
+  no_log: true
+  tags: [openclaw]
+
 - name: Include the Caddy routes
   ansible.builtin.include_tasks: caddy.yml
   tags: [openclaw]
