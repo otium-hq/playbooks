@@ -34,6 +34,15 @@ wger:
   dir: /srv/wger
   port: 8002                        # loopback; Caddy fronts it as wger.<domain>
   powersync_port: 8003              # loopback; served under wger.<domain>/ps/
+open_wearables:
+  backend_image: themomentum/open-wearables-backend:0.11.0
+  frontend_image: themomentum/open-wearables-frontend:0.11.0
+  postgres_image: postgres:18.7
+  redis_image: redis:8.12.0-alpine
+  dir: /srv/open-wearables
+  port: 8004                        # API, loopback; Caddy serves it under wearables.<domain>/api/
+  portal_port: 8005                 # developer portal, loopback
+  admin_email: "admin@{{ domain }}"
 legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate from, then delete
 home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0

@@ -17,6 +17,7 @@
     - home_assistant
     - speech
     - wger
+    - open_wearables
 
 - name: Mini
   hosts: mini
