@@ -18,10 +18,11 @@ element.{{ domain }} {
 }
 
 {{ domain }} {
+	# Reason: private server; agents and bridges talk unencrypted, so Element skips key setup and identity prompts
 	handle /.well-known/matrix/client {
 		header Content-Type application/json
 		header Access-Control-Allow-Origin *
-		respond `{"m.homeserver": {"base_url": "https://matrix.{{ domain }}"}}`
+		respond `{"m.homeserver": {"base_url": "https://matrix.{{ domain }}"}, "io.element.e2ee": {"default": false, "force_disable": true}}`
 	}
 	handle {
 		respond 404
