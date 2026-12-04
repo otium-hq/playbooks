@@ -36,6 +36,23 @@
   notify: Restart matrix
   tags: [matrix]
 
+- name: Write the WhatsApp bridge files
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ matrix.dir }}/{{ item.dest }}"
+    # Reason: Synapse (991) reads the registrations; the bridge (1337) reads its config
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "0600"
+  loop:
+    - { src: whatsapp.yaml.j2, dest: whatsapp.yaml, owner: "1337" }
+    - { src: whatsapp-registration.yaml.j2, dest: whatsapp-registration.yaml, owner: "991" }
+    - { src: doublepuppet.yaml.j2, dest: doublepuppet.yaml, owner: "991" }
+  loop_control: { label: "{{ item.dest }}" }
+  no_log: true
+  notify: Restart matrix
+  tags: [matrix]
+
 - name: Start Synapse and wait until healthy
   community.docker.docker_compose_v2:
     project_src: "{{ matrix.dir }}"
@@ -43,6 +60,18 @@
     project_name: matrix
     wait: true
     wait_timeout: 300
+  tags: [matrix]
+
+# Reason: Postgres only creates the first database at init; the bridge needs its own
+- name: Give the WhatsApp bridge its own database
+  ansible.builtin.shell: >-
+    docker compose -p matrix exec -T db psql -U synapse -d synapse -tAc
+    "SELECT 1 FROM pg_database WHERE datname = 'whatsapp'" | grep -q 1
+    || { docker compose -p matrix exec -T db createdb -U synapse whatsapp && echo created; }
+  args: { chdir: "{{ matrix.dir }}" }
+  register: wa_db
+  changed_when: "'created' in wa_db.stdout"
+  notify: Restart matrix
   tags: [matrix]
 
 - name: Apply config changes before creating accounts
@@ -111,5 +140,11 @@
 - name: Verify
   ansible.builtin.include_tasks:
     file: verify.yml
+    apply: { tags: [matrix] }
+  tags: [matrix]
+
+- name: Verify the WhatsApp bridge
+  ansible.builtin.include_tasks:
+    file: whatsapp_verify.yml
     apply: { tags: [matrix] }
   tags: [matrix]

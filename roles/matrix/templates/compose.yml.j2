@@ -8,6 +8,8 @@ services:
     volumes:
       - ./homeserver.yaml:/config/homeserver.yaml:ro
       - ./data:/data
+      - ./whatsapp-registration.yaml:/config/whatsapp-registration.yaml:ro
+      - ./doublepuppet.yaml:/config/doublepuppet.yaml:ro
     ports: ["127.0.0.1:{{ matrix.port }}:8008"]
     depends_on:
       db: { condition: service_healthy }
@@ -17,6 +19,18 @@ services:
       timeout: 5s
       start_period: 60s
       retries: 5
+    restart: unless-stopped
+
+  whatsapp:
+    image: {{ matrix.whatsapp_image }}
+    # Reason: skip the image's first-run script; the config is ours and the bridge mustn't rewrite it
+    entrypoint: [/usr/bin/mautrix-whatsapp, --no-update, -c, /config/config.yaml]
+    user: "1337:1337"
+    volumes:
+      - ./whatsapp.yaml:/config/config.yaml:ro
+    ports: ["127.0.0.1:{{ matrix.whatsapp_port }}:{{ matrix.whatsapp_port }}"]
+    depends_on:
+      db: { condition: service_healthy }
     restart: unless-stopped
 
   db:

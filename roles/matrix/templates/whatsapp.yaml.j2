@@ -1,0 +1,40 @@
+# Managed by playbooks/roles/matrix. Only the settings that differ from the bridge's defaults;
+# the bridge fills in the rest at start and runs with --no-update so this file stays as written.
+homeserver:
+  address: http://synapse:8008
+  domain: "{{ domain }}"
+appservice:
+  address: http://whatsapp:{{ matrix.whatsapp_port }}
+  hostname: 0.0.0.0
+  port: {{ matrix.whatsapp_port }}
+  id: whatsapp
+  bot:
+    username: whatsappbot
+    displayname: WhatsApp
+  as_token: "{{ lookup('env', 'WHATSAPP_AS_TOKEN') | mandatory }}"
+  hs_token: "{{ lookup('env', 'WHATSAPP_HS_TOKEN') | mandatory }}"
+  username_template: whatsapp_{{ '{{.}}' }}
+database:
+  type: postgres
+  uri: "postgres://synapse:{{ lookup('env', 'SYNAPSE_DB_PASSWORD') | mandatory | urlencode }}@db/whatsapp?sslmode=disable"
+bridge:
+  permissions:
+    "@{{ matrix.owner }}:{{ domain }}": admin
+matrix:
+  # Reason: the house server doesn't federate
+  federate_rooms: false
+provisioning:
+  shared_secret: disable
+# Reason: decided before the first login; portals created later can't pull older history
+backfill:
+  enabled: true
+double_puppet:
+  secrets:
+    "{{ domain }}": "as_token:{{ lookup('env', 'DOUBLEPUPPET_AS_TOKEN') | mandatory }}"
+encryption:
+  allow: false
+logging:
+  min_level: info
+  writers:
+    - type: stdout
+      format: pretty

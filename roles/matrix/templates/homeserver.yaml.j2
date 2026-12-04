@@ -26,6 +26,10 @@ database:
 
 media_store_path: /data/media_store
 signing_key_path: /data/signing.key
+app_service_config_files:
+  - /config/whatsapp-registration.yaml
+  - /config/doublepuppet.yaml
+
 registration_shared_secret: "{{ lookup('env', 'SYNAPSE_REGISTRATION_SECRET') | mandatory }}"
 enable_registration: false
 

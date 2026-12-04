@@ -65,6 +65,8 @@ matrix:
   element_sha256: 505a513b5d7957ddec9d6a443b683ec0bf2cf550b9297f4efffb32bde770be48
   dir: /srv/matrix
   port: 8008                        # loopback; Caddy fronts it as matrix.<domain>
+  whatsapp_image: dock.mau.dev/mautrix/whatsapp:v0.2611.0@sha256:0f44d561ea591072182ea99bebd463fa8acd0af8400eb3f9c88a90a8cc569805
+  whatsapp_port: 29318              # loopback; only Synapse and the checks talk to it
   # Reason: the owner's name is personal, so it lives in the local config outside git
   owner: "{{ (lookup('file', '~/.config/otium/cfg.local.yml') | from_yaml).matrix.owner }}"
 legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate from, then delete
