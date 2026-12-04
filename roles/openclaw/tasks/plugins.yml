@@ -14,9 +14,11 @@
   register: plugins
   changed_when: false
 
-- name: Install the pinned Matrix plugin
+- name: Install the pinned plugins
   vars:
-    installed: "{{ (plugins.stdout | from_json).plugins | selectattr('id', 'equalto', 'matrix') | map(attribute='version') | list }}"
-  ansible.builtin.command: "{{ openclaw_cli }} plugins install {{ openclaw.matrix_plugin }} --pin --force"
-  when: openclaw.matrix_plugin.split('@')[-1] not in installed
+    installed: "{{ (plugins.stdout | from_json).plugins | selectattr('id', 'equalto', item.key) | map(attribute='version') | list }}"
+  ansible.builtin.command: "{{ openclaw_cli }} plugins install {{ item.value }} --pin --force"
+  loop: "{{ openclaw.plugins | dict2items }}"
+  loop_control: { label: "{{ item.key }}" }
+  when: item.value.split('@')[-1] not in installed
   notify: Restart openclaw

@@ -162,6 +162,15 @@
   delay: 10
   tags: [openclaw]
 
+- name: Agents can make images with ComfyUI
+  ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js infer image providers --json
+  register: image_providers
+  changed_when: false
+  failed_when: >-
+    image_providers.stdout | from_json | selectattr('id', 'equalto', 'comfy')
+    | selectattr('configured') | selectattr('selected') | list | length != 1
+  tags: [openclaw]
+
 - name: Each agent greets the owner in Element, once
   ansible.builtin.include_tasks:
     file: greet.yml
