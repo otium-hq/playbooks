@@ -91,6 +91,15 @@
   loop_control: { label: "{{ item.item }}" }
   tags: [openclaw]
 
+# Reason: while BOOTSTRAP.md exists every new session opens with the interview, voice included
+- name: Retire the opener for agents that have greeted
+  ansible.builtin.file:
+    path: "{{ openclaw.dir }}/state/workspace-{{ item.item }}/BOOTSTRAP.md"
+    state: absent
+  loop: "{{ greeted.results | selectattr('stat.exists') | list }}"
+  loop_control: { label: "{{ item.item }}" }
+  tags: [openclaw]
+
 - name: Install the gateway plugins
   ansible.builtin.include_tasks:
     file: plugins.yml
@@ -162,13 +171,10 @@
   delay: 10
   tags: [openclaw]
 
-- name: Agents can make images with ComfyUI
-  ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js infer image providers --json
-  register: image_providers
-  changed_when: false
-  failed_when: >-
-    image_providers.stdout | from_json | selectattr('id', 'equalto', 'comfy')
-    | selectattr('configured') | selectattr('selected') | list | length != 1
+- name: Check the agents' models
+  ansible.builtin.include_tasks:
+    file: models.yml
+    apply: { tags: [openclaw] }
   tags: [openclaw]
 
 - name: Each agent greets the owner in Element, once
@@ -180,8 +186,7 @@
 - name: Check each agent's skills
   ansible.builtin.include_tasks:
     file: skills.yml
-    apply:
-      tags: [openclaw]
+    apply: { tags: [openclaw] }
   tags: [openclaw]
 
 - name: Check Home Assistant reaches assistant

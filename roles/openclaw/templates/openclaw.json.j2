@@ -16,7 +16,8 @@
         "apiKey": "ollama-local",
         "timeoutSeconds": 300,
         "models": [{ "id": "{{ openclaw.model }}", "name": "{{ openclaw.model }}", "input": ["text", "image"] }]
-      }
+      },
+      "deepseek": { "apiKey": { "source": "file", "provider": "agentkeys", "id": "/deepseek" } }
     }
   },
   "agents": {
@@ -24,7 +25,7 @@
     "defaults": {
       "systemAgent": { "agentId": "assistant" },
       "skipBootstrap": true,
-      "model": { "primary": "ollama/{{ openclaw.model }}" },
+      "model": { "primary": "{{ openclaw.cloud_model }}", "fallbacks": ["ollama/{{ openclaw.model }}"] },
       "mediaModels": { "image": { "primary": "comfy/workflow" } },
 {# Reason: with thinking off this model sometimes writes its reasoning into the reply;
    on, Ollama returns it separately and OpenClaw keeps it out of messages #}

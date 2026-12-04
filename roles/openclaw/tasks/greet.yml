@@ -94,6 +94,12 @@
         mode: "0644"
       loop: "{{ rooms.results }}"
       loop_control: { label: "{{ item.item }}" }
+
+    - name: Retire the opener now that each agent has greeted
+      ansible.builtin.file:
+        path: "{{ openclaw.dir }}/state/workspace-{{ item }}/BOOTSTRAP.md"
+        state: absent
+      loop: "{{ pending }}"
   always:
     - name: Log the owner's greeting session out
       ansible.builtin.uri:

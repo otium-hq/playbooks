@@ -1,0 +1,19 @@
+# Each agent's chat model and image model answer.
+- name: Agents can make images with ComfyUI
+  ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js infer image providers --json
+  register: image_providers
+  changed_when: false
+  failed_when: >-
+    image_providers.stdout | from_json | selectattr('id', 'equalto', 'comfy')
+    | selectattr('configured') | selectattr('selected') | list | length != 1
+
+- name: Each agent answers on the cloud model
+  ansible.builtin.command: >-
+    docker exec openclaw-gateway-1 node dist/index.js infer model run --agent {{ item }}
+    --prompt "Reply with exactly: smoke-ok" --json
+  loop: "{{ openclaw.agents }}"
+  register: agent_run
+  changed_when: false
+  failed_when: >-
+    (agent_run.stdout | from_json).provider ~ '/' ~ (agent_run.stdout | from_json).model != openclaw.cloud_model
+    or 'smoke-ok' not in (agent_run.stdout | from_json).outputs[0].text
