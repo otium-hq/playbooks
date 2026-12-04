@@ -71,6 +71,32 @@
     force: false
   tags: [openclaw]
 
+- name: Find which agents have greeted the owner
+  ansible.builtin.stat:
+    path: "{{ openclaw.dir }}/greeted-{{ item }}"
+  loop: "{{ openclaw.agents }}"
+  register: greeted
+  tags: [openclaw]
+
+- name: Seed the opener for agents that haven't greeted yet
+  # Reason: OpenClaw marks a workspace set up for good if it first sees it without BOOTSTRAP.md,
+  # so the opener has to land before the gateway looks at the workspace
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../agents/bootstrap/{{ item.item }}.md"
+    dest: "{{ openclaw.dir }}/state/workspace-{{ item.item }}/BOOTSTRAP.md"
+    owner: "1000"
+    group: "1000"
+    mode: "0600"
+  loop: "{{ greeted.results | rejectattr('stat.exists') | list }}"
+  loop_control: { label: "{{ item.item }}" }
+  tags: [openclaw]
+
+- name: Install the gateway plugins
+  ansible.builtin.include_tasks:
+    file: plugins.yml
+    apply: { tags: [openclaw] }
+  tags: [openclaw]
+
 - name: Write the gateway config
   ansible.builtin.template:
     src: openclaw.json.j2
@@ -103,8 +129,8 @@
 
 - name: Write the agents' API keys
   # Reason: a file SecretRef keeps keys out of the gateway env, which every agent's exec would inherit
-  ansible.builtin.copy:
-    content: "{{ {'wger': lookup('env', 'WGER_API_TOKEN') | mandatory, 'openWearables': lookup('env', 'OPEN_WEARABLES_API_KEY') | mandatory} | to_json }}"
+  ansible.builtin.template:
+    src: secrets.json.j2
     dest: "{{ openclaw.dir }}/state/secrets.json"
     owner: "1000"
     group: "1000"
@@ -121,6 +147,27 @@
     wait_timeout: 120
   tags: [openclaw]
 
+- name: Apply config changes before checking
+  ansible.builtin.meta: flush_handlers
+  tags: [openclaw]
+
+- name: All four agents are connected to Matrix
+  ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js channels status --channel matrix --probe --json
+  register: mx_status
+  changed_when: false
+  vars:
+    gateway_accounts: "{{ ((mx_status.stdout | from_json).channelAccounts | default({})).matrix | default([]) }}"
+  until: mx_status.rc == 0 and gateway_accounts | selectattr('connected') | map(attribute='accountId') | sort == openclaw.agents | sort
+  retries: 12
+  delay: 10
+  tags: [openclaw]
+
+- name: Each agent greets the owner in Element, once
+  ansible.builtin.include_tasks:
+    file: greet.yml
+    apply: { tags: [openclaw] }
+  tags: [openclaw]
+
 - name: Check each agent's skills
   ansible.builtin.include_tasks:
     file: skills.yml
@@ -128,42 +175,10 @@
       tags: [openclaw]
   tags: [openclaw]
 
-- name: Home Assistant's chat endpoint answers as assistant
-  # Reason: HA's conversation agent talks OpenAI chat completions to the gateway
-  ansible.builtin.uri:
-    url: http://127.0.0.1:18789/v1/chat/completions
-    method: POST
-    headers:
-      Authorization: "Bearer {{ lookup('env', 'OPENCLAW_GATEWAY_TOKEN') }}"
-    body_format: json
-    body:
-      model: openclaw/assistant
-      messages: [{ role: user, content: "Reply with the single word: ok" }]
-    timeout: 300
-  register: chat
-  until: chat.status not in [-1, 502, 503]
-  retries: 12
-  delay: 5
-  no_log: true
-  tags: [openclaw]
-
-- name: Home Assistant's conversation agent answers through assistant
-  ansible.builtin.uri:
-    url: "https://ha.{{ domain }}/api/conversation/process"
-    method: POST
-    headers:
-      Authorization: "Bearer {{ lookup('env', 'HOME_ASSISTANT_TOKEN') | mandatory }}"
-    body_format: json
-    body:
-      text: "What is 17 times 23? Reply with the number only."
-      language: en
-      agent_id: conversation.openclaw_assistant
-    timeout: 300
-  register: assist
-  failed_when: "'391' not in (assist.json.response.speech.plain.speech | default(''))"
-  delegate_to: localhost
-  become: false
-  no_log: true
+- name: Check Home Assistant reaches assistant
+  ansible.builtin.include_tasks:
+    file: ha.yml
+    apply: { tags: [openclaw] }
   tags: [openclaw]
 
 - name: Include the Caddy routes

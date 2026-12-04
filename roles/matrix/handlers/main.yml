@@ -4,3 +4,5 @@
     files: [compose.yml]
     project_name: matrix
     state: restarted
+    wait: true
+    wait_timeout: 300

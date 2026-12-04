@@ -1,0 +1,22 @@
+# Runs before the config is written: the config enables the plugin, so it must already be installed.
+# Reason: the CLI needs the gateway's lock; inside the running gateway it has it, on a fresh box nothing holds it
+- name: Pick how to run the OpenClaw CLI
+  ansible.builtin.set_fact:
+    openclaw_cli: >-
+      sh -c 'if [ "$(docker inspect -f {% raw %}{{.State.Running}}{% endraw %} openclaw-gateway-1 2>/dev/null)" = true ];
+      then exec docker exec openclaw-gateway-1 node dist/index.js "$@";
+      else exec docker run --rm --user 1000:1000 -v {{ openclaw.dir }}/state:/home/node/.openclaw
+      -e HOME=/home/node -e OPENCLAW_STATE_DIR=/home/node/.openclaw
+      -e OPENCLAW_CONFIG_PATH=/home/node/.openclaw/openclaw.json {{ openclaw.image }} node dist/index.js "$@"; fi' cli
+
+- name: List the installed plugins
+  ansible.builtin.command: "{{ openclaw_cli }} plugins list --json"
+  register: plugins
+  changed_when: false
+
+- name: Install the pinned Matrix plugin
+  vars:
+    installed: "{{ (plugins.stdout | from_json).plugins | selectattr('id', 'equalto', 'matrix') | map(attribute='version') | list }}"
+  ansible.builtin.command: "{{ openclaw_cli }} plugins install {{ openclaw.matrix_plugin }} --pin --force"
+  when: openclaw.matrix_plugin.split('@')[-1] not in installed
+  notify: Restart openclaw

@@ -70,8 +70,8 @@
       - "{{ lookup('env', 'SYNAPSE_REGISTRATION_SECRET') | mandatory }}"
       - http://localhost:8008
   loop: "{{ [matrix.owner] + openclaw.agents }}"
-  register: accounts
-  changed_when: "'already exists' not in accounts.stdout + accounts.stderr"
+  register: matrix_accounts
+  changed_when: "'already exists' not in matrix_accounts.stdout + matrix_accounts.stderr"
   no_log: true
   tags: [matrix]
 

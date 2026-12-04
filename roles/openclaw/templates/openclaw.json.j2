@@ -23,7 +23,11 @@
     "ownership": "explicit",
     "defaults": {
       "systemAgent": { "agentId": "assistant" },
-      "model": { "primary": "ollama/{{ openclaw.model }}" }
+      "skipBootstrap": true,
+      "model": { "primary": "ollama/{{ openclaw.model }}" },
+{# Reason: with thinking off this model sometimes writes its reasoning into the reply;
+   on, Ollama returns it separately and OpenClaw keeps it out of messages #}
+      "models": { "ollama/{{ openclaw.model }}": { "params": { "thinking": "{{ openclaw.thinking }}" } } }
     },
     "entries": {
 {% for id in openclaw.agents %}
@@ -56,5 +60,30 @@
       }
     }
   },
+  "plugins": { "entries": { "matrix": { "enabled": true } } },
+  "channels": {
+    "matrix": {
+      "enabled": true,
+      "homeserver": "http://127.0.0.1:{{ matrix.port }}",
+      "network": { "dangerouslyAllowPrivateNetwork": true },
+      "encryption": false,
+      "dm": { "policy": "allowlist", "allowFrom": ["@{{ matrix.owner }}:{{ domain }}"] },
+      "defaultAccount": "{{ openclaw.agents[0] }}",
+      "accounts": {
+{% for id in openclaw.agents %}
+        "{{ id }}": {
+          "userId": "@{{ id }}:{{ domain }}",
+          "password": { "source": "file", "provider": "agentkeys", "id": "/matrix/{{ id }}" },
+          "deviceName": "OpenClaw"
+        }{{ "," if not loop.last }}
+{% endfor %}
+      }
+    }
+  },
+  "bindings": [
+{% for id in openclaw.agents %}
+    { "agentId": "{{ id }}", "match": { "channel": "matrix", "accountId": "{{ id }}" } }{{ "," if not loop.last }}
+{% endfor %}
+  ],
   "tools": { "exec": { "mode": "full" } }
 }

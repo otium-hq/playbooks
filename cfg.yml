@@ -15,8 +15,11 @@ openclaw:
   image: openclaw/openclaw:2026.12.1
   dir: /srv/openclaw
   model: qwen3.8:27b                # see agents readme; vision + tools, fits the mini's 128 GB
+  thinking: ultra                   # the model only offers off or ultra; off leaks reasoning into replies
   agents: [assistant, mind, body, engineer]   # assistant is the front door and system agent
   laptop_node: laptop               # engineer's exec target
+  # Reason: plugins ship in lockstep with the gateway; keep this on the image version
+  matrix_plugin: npm:@openclaw/matrix@2026.12.1
 ollama:
   version: 0.40.19
   port: 11435                       # loopback only; Caddy fronts it as ollama.<domain>

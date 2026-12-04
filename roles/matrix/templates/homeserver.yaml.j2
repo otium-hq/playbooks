@@ -34,8 +34,12 @@ federation_domain_whitelist: []
 trusted_key_servers: []
 suppress_key_server_warning: true
 
-# Reason: the gateway logs every agent in from one host; the default burst of 3 per address blocks the rest
+# Reason: the gateway logs every agent in from one host and the playbook checks log in each run;
+# the defaults (3 per address, ~1 per account every 5 min) block both. Failed-password limits stay default.
 rc_login:
   address:
     per_second: 0.5
+    burst_count: 10
+  account:
+    per_second: 0.1
     burst_count: 10
