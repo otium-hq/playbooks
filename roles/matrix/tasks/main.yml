@@ -36,19 +36,30 @@
   notify: Restart matrix
   tags: [matrix]
 
-- name: Write the WhatsApp bridge files
+# Reason: Synapse (991) reads the registrations; each bridge (1337) reads its own config
+- name: Write each bridge's config and registration
   ansible.builtin.template:
-    src: "{{ item.src }}"
-    dest: "{{ matrix.dir }}/{{ item.dest }}"
-    # Reason: Synapse (991) reads the registrations; the bridge (1337) reads its config
-    owner: "{{ item.owner }}"
-    group: "{{ item.owner }}"
+    src: "{{ item.1.src }}"
+    dest: "{{ matrix.dir }}/{{ item.0 }}{{ item.1.suffix }}"
+    owner: "{{ item.1.owner }}"
+    group: "{{ item.1.owner }}"
     mode: "0600"
-  loop:
-    - { src: whatsapp.yaml.j2, dest: whatsapp.yaml, owner: "1337" }
-    - { src: whatsapp-registration.yaml.j2, dest: whatsapp-registration.yaml, owner: "991" }
-    - { src: doublepuppet.yaml.j2, dest: doublepuppet.yaml, owner: "991" }
-  loop_control: { label: "{{ item.dest }}" }
+  vars: { bridge: "{{ item.0 }}" }
+  loop: "{{ matrix.bridges.keys() | product([
+    {'src': 'bridge.yaml.j2', 'suffix': '.yaml', 'owner': '1337'},
+    {'src': 'bridge-registration.yaml.j2', 'suffix': '-registration.yaml', 'owner': '991'}]) | list }}"
+  loop_control: { label: "{{ item.0 }}{{ item.1.suffix }}" }
+  no_log: true
+  notify: Restart matrix
+  tags: [matrix]
+
+- name: Write the double-puppet registration
+  ansible.builtin.template:
+    src: doublepuppet.yaml.j2
+    dest: "{{ matrix.dir }}/doublepuppet.yaml"
+    owner: "991"
+    group: "991"
+    mode: "0600"
   no_log: true
   notify: Restart matrix
   tags: [matrix]
@@ -62,15 +73,16 @@
     wait_timeout: 300
   tags: [matrix]
 
-# Reason: Postgres only creates the first database at init; the bridge needs its own
-- name: Give the WhatsApp bridge its own database
+# Reason: Postgres only creates the first database at init; each bridge needs its own
+- name: Give each bridge its own database
   ansible.builtin.shell: >-
     docker compose -p matrix exec -T db psql -U synapse -d synapse -tAc
-    "SELECT 1 FROM pg_database WHERE datname = 'whatsapp'" | grep -q 1
-    || { docker compose -p matrix exec -T db createdb -U synapse whatsapp && echo created; }
+    "SELECT 1 FROM pg_database WHERE datname = '{{ item }}'" | grep -q 1
+    || { docker compose -p matrix exec -T db createdb -U synapse {{ item }} && echo created; }
   args: { chdir: "{{ matrix.dir }}" }
-  register: wa_db
-  changed_when: "'created' in wa_db.stdout"
+  loop: "{{ matrix.bridges.keys() | list }}"
+  register: bridge_db
+  changed_when: "'created' in bridge_db.stdout"
   notify: Restart matrix
   tags: [matrix]
 
@@ -143,8 +155,10 @@
     apply: { tags: [matrix] }
   tags: [matrix]
 
-- name: Verify the WhatsApp bridge
+- name: Verify each bridge
   ansible.builtin.include_tasks:
-    file: whatsapp_verify.yml
+    file: bridge_verify.yml
     apply: { tags: [matrix] }
+  loop: "{{ matrix.bridges.keys() | list }}"
+  loop_control: { loop_var: bridge }
   tags: [matrix]

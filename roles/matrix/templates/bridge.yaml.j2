@@ -1,22 +1,27 @@
 # Managed by playbooks/roles/matrix. Only the settings that differ from the bridge's defaults;
 # the bridge fills in the rest at start and runs with --no-update so this file stays as written.
+{% if bridge == 'telegram' %}
+network:
+  api_id: {{ lookup('env', 'TELEGRAM_API_ID') | mandatory }}
+  api_hash: "{{ lookup('env', 'TELEGRAM_API_HASH') | mandatory }}"
+{% endif %}
 homeserver:
   address: http://synapse:8008
   domain: "{{ domain }}"
 appservice:
-  address: http://whatsapp:{{ matrix.whatsapp_port }}
+  address: http://{{ bridge }}:{{ matrix.bridges[bridge].port }}
   hostname: 0.0.0.0
-  port: {{ matrix.whatsapp_port }}
-  id: whatsapp
+  port: {{ matrix.bridges[bridge].port }}
+  id: {{ bridge }}
   bot:
-    username: whatsappbot
-    displayname: WhatsApp
-  as_token: "{{ lookup('env', 'WHATSAPP_AS_TOKEN') | mandatory }}"
-  hs_token: "{{ lookup('env', 'WHATSAPP_HS_TOKEN') | mandatory }}"
-  username_template: whatsapp_{{ '{{.}}' }}
+    username: {{ bridge }}bot
+    displayname: {{ matrix.bridges[bridge].label }}
+  as_token: "{{ lookup('env', bridge | upper ~ '_AS_TOKEN') | mandatory }}"
+  hs_token: "{{ lookup('env', bridge | upper ~ '_HS_TOKEN') | mandatory }}"
+  username_template: {{ bridge }}_{{ '{{.}}' }}
 database:
   type: postgres
-  uri: "postgres://synapse:{{ lookup('env', 'SYNAPSE_DB_PASSWORD') | mandatory | urlencode }}@db/whatsapp?sslmode=disable"
+  uri: "postgres://synapse:{{ lookup('env', 'SYNAPSE_DB_PASSWORD') | mandatory | urlencode }}@db/{{ bridge }}?sslmode=disable"
 bridge:
   permissions:
     "@{{ matrix.owner }}:{{ domain }}": admin
