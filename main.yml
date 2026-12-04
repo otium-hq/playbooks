@@ -19,6 +19,7 @@
     - garage
     - wger
     - open_wearables
+    - matrix
 
 - name: Mini
   hosts: mini

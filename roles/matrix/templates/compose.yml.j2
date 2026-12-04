@@ -1,0 +1,40 @@
+# Managed by playbooks/roles/matrix.
+services:
+  synapse:
+    image: {{ matrix.synapse_image }}
+    environment:
+      SYNAPSE_CONFIG_PATH: /config/homeserver.yaml
+      TZ: "{{ timezone }}"
+    volumes:
+      - ./homeserver.yaml:/config/homeserver.yaml:ro
+      - ./data:/data
+    ports: ["127.0.0.1:{{ matrix.port }}:8008"]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:8008/health]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    restart: unless-stopped
+
+  db:
+    image: {{ matrix.postgres_image }}
+    environment:
+      POSTGRES_USER: synapse
+      POSTGRES_DB: synapse
+      POSTGRES_PASSWORD: "{{ lookup('env', 'SYNAPSE_DB_PASSWORD') | mandatory }}"
+      # Reason: Synapse refuses databases that aren't UTF8 with C collation
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --lc-collate=C --lc-ctype=C
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U synapse -d synapse]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

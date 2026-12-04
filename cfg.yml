@@ -55,6 +55,15 @@ garage:
     - name: open-wearables
       key_env: OPEN_WEARABLES_S3
       cors_origins: ["https://wearables.{{ domain }}"]
+matrix:
+  synapse_image: matrixdotorg/synapse:v1.166.0@sha256:2cdc84f1de4687af89e4b7b1fe7b5f93e0ee7913243b63f79b05319cb6a8f525
+  postgres_image: postgres:18.7
+  element_version: v1.12.36
+  element_sha256: 505a513b5d7957ddec9d6a443b683ec0bf2cf550b9297f4efffb32bde770be48
+  dir: /srv/matrix
+  port: 8008                        # loopback; Caddy fronts it as matrix.<domain>
+  # Reason: the owner's name is personal, so it lives in the local config outside git
+  owner: "{{ (lookup('file', '~/.config/otium/cfg.local.yml') | from_yaml).matrix.owner }}"
 legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate from, then delete
 home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0

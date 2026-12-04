@@ -1,0 +1,115 @@
+- name: Create the matrix dirs
+  ansible.builtin.file:
+    path: "{{ matrix.dir }}"
+    state: directory
+    mode: "0755"
+  tags: [matrix]
+
+- name: Create Synapse's data dir
+  ansible.builtin.file:
+    path: "{{ matrix.dir }}/data"
+    state: directory
+    # Reason: the image only chowns /data in generate mode; at run time it's already uid 991
+    owner: "991"
+    group: "991"
+    mode: "0700"
+  tags: [matrix]
+
+- name: Write the compose project
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ matrix.dir }}/compose.yml"
+    mode: "0600"
+  no_log: true
+  notify: Restart matrix
+  tags: [matrix]
+
+- name: Write the Synapse config
+  ansible.builtin.template:
+    src: homeserver.yaml.j2
+    dest: "{{ matrix.dir }}/homeserver.yaml"
+    # Reason: Synapse drops to uid 991 inside the image
+    owner: "991"
+    group: "991"
+    mode: "0600"
+  no_log: true
+  notify: Restart matrix
+  tags: [matrix]
+
+- name: Start Synapse and wait until healthy
+  community.docker.docker_compose_v2:
+    project_src: "{{ matrix.dir }}"
+    files: [compose.yml]
+    project_name: matrix
+    wait: true
+    wait_timeout: 300
+  tags: [matrix]
+
+- name: Apply config changes before creating accounts
+  ansible.builtin.meta: flush_handlers
+  tags: [matrix]
+
+- name: Create the owner's admin account and one account per agent
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -p
+      - matrix
+      - exec
+      - -T
+      - synapse
+      - register_new_matrix_user
+      - --exists-ok
+      - "{{ '--admin' if item == matrix.owner else '--no-admin' }}"
+      - -u
+      - "{{ item }}"
+      - -p
+      - "{{ lookup('env', 'MATRIX_' ~ ('OWNER' if item == matrix.owner else item | upper) ~ '_PASSWORD') | mandatory }}"
+      - -k
+      - "{{ lookup('env', 'SYNAPSE_REGISTRATION_SECRET') | mandatory }}"
+      - http://localhost:8008
+  loop: "{{ [matrix.owner] + openclaw.agents }}"
+  register: accounts
+  changed_when: "'already exists' not in accounts.stdout + accounts.stderr"
+  no_log: true
+  tags: [matrix]
+
+- name: Download Element Web
+  ansible.builtin.get_url:
+    url: "https://github.com/element-hq/element-web/releases/download/{{ matrix.element_version }}/element-{{ matrix.element_version }}.tar.gz"
+    dest: "{{ matrix.dir }}/element-{{ matrix.element_version }}.tar.gz"
+    checksum: "sha256:{{ matrix.element_sha256 }}"
+    mode: "0644"
+  tags: [matrix]
+
+- name: Unpack Element Web
+  ansible.builtin.unarchive:
+    src: "{{ matrix.dir }}/element-{{ matrix.element_version }}.tar.gz"
+    dest: "{{ matrix.dir }}"
+    remote_src: true
+    creates: "{{ matrix.dir }}/element-{{ matrix.element_version }}/index.html"
+  tags: [matrix]
+
+- name: Point Element at the homeserver
+  ansible.builtin.template:
+    src: element.json.j2
+    dest: "{{ matrix.dir }}/element-{{ matrix.element_version }}/config.json"
+    mode: "0644"
+  tags: [matrix]
+
+- name: Route matrix.{{ domain }}, element.{{ domain }} and the {{ domain }} pointer
+  ansible.builtin.include_role:
+    name: caddy
+    tasks_from: site
+    apply: { tags: [matrix] }
+  vars:
+    site: matrix
+    site_src: "{{ playbook_dir }}/roles/matrix/templates/matrix.caddy.j2"
+  tags: [matrix]
+
+- name: Verify
+  ansible.builtin.include_tasks:
+    file: verify.yml
+    apply: { tags: [matrix] }
+  tags: [matrix]
