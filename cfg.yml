@@ -15,7 +15,7 @@ openclaw:
   image: openclaw/openclaw:2026.12.1
   dir: /srv/openclaw
   model: qwen3.8:27b                # see agents readme; vision + tools, fits the mini's 128 GB
-  agents: [main, mind, body, engineer, assistant]
+  agents: [assistant, mind, body, engineer]   # assistant is the front door and system agent
   laptop_node: laptop               # engineer's exec target
 ollama:
   version: 0.40.19

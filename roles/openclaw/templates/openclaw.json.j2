@@ -22,15 +22,15 @@
   "agents": {
     "ownership": "explicit",
     "defaults": {
-      "systemAgent": { "agentId": "main" },
+      "systemAgent": { "agentId": "assistant" },
       "model": { "primary": "ollama/{{ openclaw.model }}" }
     },
     "entries": {
 {% for id in openclaw.agents %}
       "{{ id }}": {
         "workspace": "~/.openclaw/workspace-{{ id }}"
-{%- if id == 'main' %},
-        "subagents": { "allowAgents": {{ openclaw.agents | reject('equalto', 'main') | list | to_json }} }
+{%- if id == 'assistant' %},
+        "subagents": { "allowAgents": {{ openclaw.agents | reject('equalto', 'assistant') | list | to_json }} }
 {%- elif id == 'engineer' %},
         "tools": { "exec": { "host": "node", "node": "{{ openclaw.laptop_node }}" } }
 {%- endif %}
