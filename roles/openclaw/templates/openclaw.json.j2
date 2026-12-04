@@ -39,5 +39,22 @@
 {% endfor %}
     }
   },
+  "secrets": {
+    "providers": {
+      "agentkeys": { "source": "file", "path": "~/.openclaw/secrets.json", "mode": "json" }
+    }
+  },
+  "skills": {
+    "entries": {
+      "wger": {
+        "apiKey": { "source": "file", "provider": "agentkeys", "id": "/wger" },
+        "env": { "WGER_URL": "https://wger.{{ domain }}" }
+      },
+      "open-wearables": {
+        "apiKey": { "source": "file", "provider": "agentkeys", "id": "/openWearables" },
+        "env": { "OPEN_WEARABLES_URL": "https://wearables.{{ domain }}" }
+      }
+    }
+  },
   "tools": { "exec": { "mode": "full" } }
 }

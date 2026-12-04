@@ -46,6 +46,38 @@
   changed_when: false
   tags: [open_wearables]
 
+- name: Register body's API key
+  # Reason: OW only keeps a hash, so we hash our own key with the app's code instead of storing one OW made up
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -p
+      - open-wearables
+      - exec
+      - -T
+      - -e
+      - "API_KEY={{ lookup('env', 'OPEN_WEARABLES_API_KEY') | mandatory }}"
+      - app
+      - uv
+      - run
+      - python
+      - -c
+      - >-
+        import os; from app.database import SessionLocal; from app.models import ApiKey, Developer;
+        from app.schemas.model_crud.credentials import ApiKeyCreate;
+        from app.services.api_key_service import api_key_service, KEY_PREFIX_LENGTH;
+        from app.utils.security import hash_api_key;
+        k = os.environ['API_KEY']; db = SessionLocal();
+        done = db.query(ApiKey).filter(ApiKey.key_hash == hash_api_key(k)).first() is not None;
+        admin = db.query(Developer).filter(Developer.email == '{{ open_wearables.admin_email }}').one();
+        done or api_key_service.create(db, ApiKeyCreate(key_hash=hash_api_key(k), key_prefix=k[:KEY_PREFIX_LENGTH], name='body', created_by=admin.id));
+        print('unchanged' if done else 'registered')
+  register: api_key
+  changed_when: "'registered' in api_key.stdout"
+  no_log: true
+  tags: [open_wearables]
+
 - name: Route wearables.{{ domain }}
   ansible.builtin.include_role:
     name: caddy
@@ -76,6 +108,16 @@
   until: portal.status not in [-1, 502]
   retries: 12
   delay: 5
+  delegate_to: localhost
+  become: false
+  tags: [open_wearables]
+
+- name: Body's API key lists the users
+  ansible.builtin.uri:
+    url: "https://wearables.{{ domain }}/api/v1/users"
+    headers:
+      X-Open-Wearables-API-Key: "{{ lookup('env', 'OPEN_WEARABLES_API_KEY') | mandatory }}"
+  no_log: true
   delegate_to: localhost
   become: false
   tags: [open_wearables]

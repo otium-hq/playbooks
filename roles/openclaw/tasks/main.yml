@@ -101,12 +101,31 @@
   no_log: true
   tags: [openclaw]
 
+- name: Write the agents' API keys
+  # Reason: a file SecretRef keeps keys out of the gateway env, which every agent's exec would inherit
+  ansible.builtin.copy:
+    content: "{{ {'wger': lookup('env', 'WGER_API_TOKEN') | mandatory, 'openWearables': lookup('env', 'OPEN_WEARABLES_API_KEY') | mandatory} | to_json }}"
+    dest: "{{ openclaw.dir }}/state/secrets.json"
+    owner: "1000"
+    group: "1000"
+    mode: "0600"
+  no_log: true
+  notify: Restart openclaw
+  tags: [openclaw]
+
 - name: Start the gateway and wait until healthy
   community.docker.docker_compose_v2:
     project_src: "{{ openclaw.dir }}"
     files: [compose.yml]
     wait: true
     wait_timeout: 120
+  tags: [openclaw]
+
+- name: Check each agent's skills
+  ansible.builtin.include_tasks:
+    file: skills.yml
+    apply:
+      tags: [openclaw]
   tags: [openclaw]
 
 - name: Home Assistant's chat endpoint answers as main

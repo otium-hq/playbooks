@@ -96,6 +96,34 @@
   no_log: true
   tags: [wger]
 
+- name: Register body's API token on the owner's account
+  # Reason: the key comes from our secrets, so the agent's config never depends on a token wger generated
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -p
+      - wger
+      - exec
+      - -T
+      - -e
+      - "API_TOKEN={{ lookup('env', 'WGER_API_TOKEN') | mandatory }}"
+      - web
+      - python3
+      - manage.py
+      - shell
+      - -c
+      - >-
+        import os; from django.contrib.auth.models import User; from rest_framework.authtoken.models import Token;
+        u = User.objects.get(username='admin'); k = os.environ['API_TOKEN'];
+        done = Token.objects.filter(user=u, key=k).exists();
+        done or (Token.objects.filter(user=u).delete(), Token.objects.create(user=u, key=k));
+        print('unchanged' if done else 'registered')
+  register: api_token
+  changed_when: "'registered' in api_token.stdout"
+  no_log: true
+  tags: [wger]
+
 - name: Route wger.{{ domain }}
   ansible.builtin.include_role:
     name: caddy

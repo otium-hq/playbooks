@@ -42,6 +42,15 @@
   delegate_to: localhost
   become: false
 
+- name: Body's API token reads the owner's profile
+  ansible.builtin.uri:
+    url: "https://wger.{{ domain }}/api/v2/userprofile/"
+    headers:
+      Authorization: "Token {{ lookup('env', 'WGER_API_TOKEN') | mandatory }}"
+  no_log: true
+  delegate_to: localhost
+  become: false
+
 - name: PowerSync answers under /ps/
   ansible.builtin.uri:
     url: "https://wger.{{ domain }}/ps/probes/liveness"

@@ -1,0 +1,28 @@
+# Body's data skills live in its workspace, so only body may see them, and they must be ready to use.
+- name: List the skills each agent sees
+  ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js skills list --agent {{ item }} --json
+  loop: "{{ openclaw.agents }}"
+  register: agent_skills
+  changed_when: false
+
+- name: Only body sees the wger and open-wearables skills, and they're ready
+  vars:
+    ready: "{{ (item.stdout | from_json).skills | selectattr('eligible') | map(attribute='name') | list }}"
+    seen: "{{ (item.stdout | from_json).skills | map(attribute='name') | list }}"
+  ansible.builtin.assert:
+    that: >-
+      (item.item == 'body' and 'wger' in ready and 'open-wearables' in ready)
+      or (item.item != 'body' and 'wger' not in seen and 'open-wearables' not in seen)
+    fail_msg: "{{ item.item }}: ready={{ ready }}"
+    quiet: true
+  loop: "{{ agent_skills.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Body reads the owner's wger profile with its skill
+  ansible.builtin.command:
+    argv: [docker, exec, openclaw-gateway-1, node, dist/index.js, agent, --agent, body, --session-key, playbook-check,
+           --message, "Use your wger skill to fetch my user profile. Reply with only the username field, nothing else."]
+  register: body_turn
+  changed_when: false
+  failed_when: "'admin' not in body_turn.stdout"
