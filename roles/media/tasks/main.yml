@@ -36,6 +36,23 @@
     wait: true
   tags: [media]
 
+- name: Wait until each app answers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ item.value.port }}{{ item.value.health }}"
+  loop: "{{ media.apps | dict2items }}"
+  loop_control: { label: "{{ item.key }}" }
+  register: up
+  until: up.status == 200
+  retries: 30
+  delay: 5
+  tags: [media]
+
+- name: Claim each app's admin
+  ansible.builtin.include_tasks:
+    file: admins.yml
+    apply: { tags: [media] }
+  tags: [media]
+
 - name: Route each player's subdomain
   ansible.builtin.include_role:
     name: caddy

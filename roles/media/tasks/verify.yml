@@ -23,3 +23,26 @@
   delegate_to: localhost
   become: false
   tags: [media]
+
+- name: Jellyfin has its admin
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ media.apps.jellyfin.port }}/System/Info/Public"
+  register: jf
+  failed_when: not jf.json.StartupWizardCompleted
+  tags: [media]
+
+- name: Navidrome has its admin
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ media.apps.navidrome.port }}/app/"
+    return_content: true
+  register: nd
+  # Reason: the page embeds its config as escaped JSON, so match loosely
+  failed_when: nd.content is search('firstTime\\W+true')
+  tags: [media]
+
+- name: Audiobookshelf has its admin
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ media.apps.audiobookshelf.port }}/status"
+  register: abs
+  failed_when: not abs.json.isInit
+  tags: [media]
