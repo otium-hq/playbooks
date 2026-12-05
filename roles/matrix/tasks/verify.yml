@@ -49,6 +49,6 @@
   ansible.builtin.include_tasks:
     file: login.yml
     apply: { tags: [matrix] }
-  loop: "{{ [matrix.owner] + openclaw.agents }}"
+  loop: "{{ [matrix.owner] + openclaw.agents + matrix.bots }}"
   loop_control:
     loop_var: account

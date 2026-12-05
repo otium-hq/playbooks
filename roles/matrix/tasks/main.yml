@@ -100,7 +100,7 @@
   ansible.builtin.meta: flush_handlers
   tags: [matrix]
 
-- name: Create the owner's admin account and one account per agent
+- name: Create the owner's admin account and one account per agent and bot
   ansible.builtin.command:
     argv:
       - docker
@@ -120,7 +120,7 @@
       - -k
       - "{{ lookup('env', 'SYNAPSE_REGISTRATION_SECRET') | mandatory }}"
       - http://localhost:8008
-  loop: "{{ [matrix.owner] + openclaw.agents }}"
+  loop: "{{ [matrix.owner] + openclaw.agents + matrix.bots }}"
   register: matrix_accounts
   changed_when: "'already exists' not in matrix_accounts.stdout + matrix_accounts.stderr"
   no_log: true

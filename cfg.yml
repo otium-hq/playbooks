@@ -69,6 +69,7 @@ matrix:
   element_sha256: 505a513b5d7957ddec9d6a443b683ec0bf2cf550b9297f4efffb32bde770be48
   dir: /srv/matrix
   port: 8008                        # loopback; Caddy fronts it as matrix.<domain>
+  bots: [sms]                       # plain accounts for apps that log in as a client, e.g. the phone's SMS relay
   bridges:                          # ports are loopback; only Synapse and the checks talk to them
     whatsapp:
       label: WhatsApp
