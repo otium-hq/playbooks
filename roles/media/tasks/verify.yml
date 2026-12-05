@@ -46,3 +46,17 @@
   register: abs
   failed_when: not abs.json.isInit
   tags: [media]
+
+- name: Jellyfin and Audiobookshelf have their libraries
+  ansible.builtin.include_tasks:
+    file: libraries.yml
+    apply: { tags: [media] }
+  tags: [media]
+
+- name: Jellyfin shows movies and TV, Audiobookshelf audiobooks and books
+  ansible.builtin.assert:
+    that:
+      - libs.results[0].json | map(attribute='Name') | sort == ['Movies', 'TV']
+      - libs.results[1].json.libraries | map(attribute='name') | sort == ['Audiobooks', 'Books']
+    quiet: true
+  tags: [media]

@@ -53,6 +53,12 @@
     apply: { tags: [media] }
   tags: [media]
 
+- name: Give Jellyfin and Audiobookshelf their libraries
+  ansible.builtin.include_tasks:
+    file: libraries.yml
+    apply: { tags: [media] }
+  tags: [media]
+
 - name: Route each player's subdomain
   ansible.builtin.include_role:
     name: caddy
