@@ -18,6 +18,9 @@ openclaw:
   thinking: ultra                   # the model only offers off or ultra; off leaks reasoning into replies
   cloud_model: deepseek/deepseek-v4-pro   # primary for every agent; the local model above is the fallback
   agents: [assistant, mind, body, engineer]   # assistant is the front door and system agent
+  skills:                           # agent -> skills shipped in its workspace; no other agent may see them
+    body: [wger, open-wearables]
+    assistant: [radarr, sonarr, lidarr, lazylibrarian, sabnzbd]   # their keys and URLs come from the acquire block
   laptop_node: laptop               # engineer's exec target
   # Reason: plugins ship in lockstep with the gateway; keep this on the image version
   plugins:                          # plugin id -> pinned npm spec

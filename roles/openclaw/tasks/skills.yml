@@ -1,18 +1,20 @@
-# Body's data skills live in its workspace, so only body may see them, and they must be ready to use.
+# Each agent's skills live in its workspace, so only that agent may see them, and they must be ready to use.
 - name: List the skills each agent sees
   ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js skills list --agent {{ item }} --json
   loop: "{{ openclaw.agents }}"
   register: agent_skills
   changed_when: false
 
-- name: Only body sees the wger and open-wearables skills, and they're ready
+- name: Each agent sees only its own skills, and they're ready
   vars:
     ready: "{{ (item.stdout | from_json).skills | selectattr('eligible') | map(attribute='name') | list }}"
     seen: "{{ (item.stdout | from_json).skills | map(attribute='name') | list }}"
+    own: "{{ openclaw.skills[item.item] | default([]) }}"
+    others: "{{ openclaw.skills | dict2items | rejectattr('key', 'equalto', item.item) | map(attribute='value') | flatten }}"
   ansible.builtin.assert:
-    that: >-
-      (item.item == 'body' and 'wger' in ready and 'open-wearables' in ready)
-      or (item.item != 'body' and 'wger' not in seen and 'open-wearables' not in seen)
+    that:
+      - own | difference(ready) | length == 0
+      - others | intersect(seen) | length == 0
     fail_msg: "{{ item.item }}: ready={{ ready }}"
     quiet: true
   loop: "{{ agent_skills.results }}"
@@ -26,3 +28,18 @@
   register: body_turn
   changed_when: false
   failed_when: "'admin' not in body_turn.stdout"
+
+- name: Assistant reads each media app with its skill
+  ansible.builtin.command:
+    argv: [docker, exec, openclaw-gateway-1, node, dist/index.js, agent, --agent, assistant, --session-key, "playbook-check-{{ item.skill }}",
+           --message, "Use your {{ item.skill }} skill to {{ item.ask }} Reply with only that value, nothing else."]
+  loop:
+    - { skill: radarr, ask: "list the movie root folders.", expect: /data/media/movies }
+    - { skill: sonarr, ask: "list the series root folders.", expect: /data/media/tv }
+    - { skill: lidarr, ask: "list the music root folders.", expect: /data/media/music }
+    - { skill: lazylibrarian, ask: "get LazyLibrarian's current version.", expect: "{{ acquire.apps.lazylibrarian.image.split(':')[1].split('-')[0] }}" }
+    - { skill: sabnzbd, ask: "get the folder finished downloads go to.", expect: /data/usenet/complete }
+  loop_control: { label: "{{ item.skill }}" }
+  register: assistant_turn
+  changed_when: false
+  failed_when: item.expect not in assistant_turn.stdout
