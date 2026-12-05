@@ -20,6 +20,7 @@
     - wger
     - open_wearables
     - matrix
+    - media
 
 - name: Mini
   hosts: mini

@@ -1,0 +1,25 @@
+# Each player answers on loopback, then through Caddy.
+- name: Each app answers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ item.value.port }}{{ item.value.health }}"
+  loop: "{{ media.apps | dict2items }}"
+  loop_control: { label: "{{ item.key }}" }
+  register: health
+  until: health.status == 200
+  retries: 30
+  delay: 5
+  tags: [media]
+
+- name: Each app answers through Caddy
+  ansible.builtin.uri:
+    url: "https://{{ item.key }}.{{ domain }}{{ item.value.health }}"
+  loop: "{{ media.apps | dict2items }}"
+  loop_control: { label: "{{ item.key }}" }
+  register: via_caddy
+  # Reason: a new site waits a few seconds for its certificate
+  until: via_caddy.status == 200
+  retries: 12
+  delay: 5
+  delegate_to: localhost
+  become: false
+  tags: [media]

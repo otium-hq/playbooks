@@ -85,6 +85,15 @@ legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate 
 home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0
   dir: /srv/home-assistant
+media:
+  dir: /srv/media
+  data: /srv/media/data             # one tree for downloads and library, so imports are hardlinks
+  uid: 2000                         # every media app runs as this user, so they all can read and write the tree
+  libraries: [movies, tv, music, books, audiobooks]
+  apps:                             # app -> loopback port; Caddy fronts each as <app>.<domain>
+    jellyfin: { image: "lscr.io/linuxserver/jellyfin:12.4ubu2604-ls62@sha256:9f26191bf81291cc4b5daf8459813b28bbeec8f3ded052d0c17cba892b261f6d", port: 8096, health: /health }
+    navidrome: { image: "deluan/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4", port: 4533, health: /ping }
+    audiobookshelf: { image: "ghcr.io/advplyr/audiobookshelf:2.38.0@sha256:60064c23f32fd9099fd39e82c5132c51701d1221135bbca04cd099b589e1edc3", port: 13378, health: /healthcheck }
 speech:
   dir: /srv/speech
   speaches_image: ghcr.io/speaches-ai/speaches:0.8.3-cpu
