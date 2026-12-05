@@ -64,11 +64,13 @@
   notify: Restart matrix
   tags: [matrix]
 
-- name: Start Synapse and wait until healthy
+# Reason: the bridges crash-loop if they start before their database exists
+- name: Start the database first
   community.docker.docker_compose_v2:
     project_src: "{{ matrix.dir }}"
     files: [compose.yml]
     project_name: matrix
+    services: [db]
     wait: true
     wait_timeout: 300
   tags: [matrix]
@@ -83,7 +85,15 @@
   loop: "{{ matrix.bridges.keys() | list }}"
   register: bridge_db
   changed_when: "'created' in bridge_db.stdout"
-  notify: Restart matrix
+  tags: [matrix]
+
+- name: Start Synapse and the bridges, and wait until healthy
+  community.docker.docker_compose_v2:
+    project_src: "{{ matrix.dir }}"
+    files: [compose.yml]
+    project_name: matrix
+    wait: true
+    wait_timeout: 300
   tags: [matrix]
 
 - name: Apply config changes before creating accounts
