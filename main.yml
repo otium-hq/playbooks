@@ -21,6 +21,7 @@
     - open_wearables
     - matrix
     - media
+    - acquire
 
 - name: Mini
   hosts: mini

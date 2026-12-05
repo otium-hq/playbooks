@@ -94,6 +94,16 @@ media:
     jellyfin: { image: "lscr.io/linuxserver/jellyfin:12.4ubu2604-ls62@sha256:9f26191bf81291cc4b5daf8459813b28bbeec8f3ded052d0c17cba892b261f6d", port: 8096, health: /health }
     navidrome: { image: "deluan/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4", port: 4533, health: /ping }
     audiobookshelf: { image: "ghcr.io/advplyr/audiobookshelf:2.38.0@sha256:60064c23f32fd9099fd39e82c5132c51701d1221135bbca04cd099b589e1edc3", port: 13378, health: /healthcheck }
+acquire:
+  dir: /srv/acquire
+  apps:                             # app -> loopback port; Caddy fronts each as <app>.<domain>
+    sabnzbd: { image: "lscr.io/linuxserver/sabnzbd:5.1.3-ls284@sha256:a3f7aef32b8c534b85ebe4880423c2c9d783f0b23be8402c6c9593779bf44b52", port: 8080 }
+    prowlarr: { image: "lscr.io/linuxserver/prowlarr:3.1.0.5799-ls171@sha256:5411875d60114c4cedeb0a681b531da790b22e1901d7b15563a742dccea6e628", port: 9696, api: v1 }
+    radarr: { image: "lscr.io/linuxserver/radarr:7.0.3.10918-ls329@sha256:77dff080a4596fc5d13ed3af0753aa34747d7b600b8d7b831b6f5bb9e1cbeb9b", port: 7878, api: v3, library: movies, category_field: movieCategory }
+    sonarr: { image: "lscr.io/linuxserver/sonarr:4.0.20.3014-ls8@sha256:8f4571cb63ab8f187723a0aa23c9346f5d12b85352e864267e1885ccbafca535", port: 8989, api: v3, library: tv, category_field: tvCategory }
+    lidarr: { image: "lscr.io/linuxserver/lidarr:3.1.6.5079-ls51@sha256:3f8b3852b29be71c5cc3d070350d9993931323c96d0fadfbc64235794b3fc1af", port: 8686, api: v1, library: music, category_field: musicCategory }
+    lazylibrarian: { image: "lscr.io/linuxserver/lazylibrarian:9427867b-ls415@sha256:f2953d96f10cc687156761b1c18c99e54e2e21d9750a3383cab3c334a1cc925e", port: 5299 }
+    bazarr: { image: "lscr.io/linuxserver/bazarr:v1.6.2-ls375@sha256:77e30b8d0b2c2c5e23b011bb14b37ca590f17627bf2f0b4852323a3e6acd3ec6", port: 6767 }
 speech:
   dir: /srv/speech
   speaches_image: ghcr.io/speaches-ai/speaches:0.8.3-cpu

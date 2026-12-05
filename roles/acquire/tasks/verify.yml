@@ -1,0 +1,102 @@
+# Each app answers with its key, refuses without it, and is wired to the others.
+- name: Each arr answers with its key and makes the owner log in
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ item.value.port }}/api/{{ item.value.api }}/config/host"
+    headers: { X-Api-Key: "{{ lookup('env', item.key | upper ~ '_API_KEY') }}" }
+  loop: "{{ acquire.apps | dict2items | selectattr('value.api', 'defined') }}"
+  loop_control: { label: "{{ item.key }}" }
+  register: host
+  until: host.status == 200
+  retries: 30
+  delay: 5
+  failed_when: host.json.authenticationMethod != 'forms' or host.json.username != matrix.owner
+  no_log: true
+  tags: [acquire]
+
+- name: Each arr refuses calls without its key
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ item.value.port }}/api/{{ item.value.api }}/system/status"
+    status_code: 401
+  loop: "{{ acquire.apps | dict2items | selectattr('value.api', 'defined') }}"
+  loop_control: { label: "{{ item.key }}" }
+  tags: [acquire]
+
+- name: SABnzbd answers with its key and refuses without it
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.sabnzbd.port }}/api?mode=queue&output=json{{ item }}"
+    return_content: true
+  loop: ["&apikey={{ lookup('env', 'SABNZBD_API_KEY') }}", ""]
+  loop_control: { label: "{{ 'with key' if item else 'without key' }}" }
+  register: sab
+  until: sab.status == 200
+  retries: 30
+  delay: 5
+  failed_when: (item != '') == ('API Key' in sab.content)
+  no_log: true
+  tags: [acquire]
+
+- name: LazyLibrarian answers with its key and makes the owner log in
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.lazylibrarian.port }}{{ item.path }}"
+    status_code: "{{ item.status }}"
+  loop:
+    - { path: "/api?cmd=getVersion&apikey={{ lookup('env', 'LAZYLIBRARIAN_API_KEY') }}", status: 200 }
+    - { path: /home, status: 401 }
+  loop_control: { label: "{{ item.status }}" }
+  register: ll
+  until: ll.status == item.status
+  retries: 30
+  delay: 5
+  no_log: true
+  tags: [acquire]
+
+- name: Bazarr answers with its key and refuses without it
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.bazarr.port }}/api/system/status"
+    headers: "{{ item.headers }}"
+    status_code: "{{ item.status }}"
+  loop:
+    - { headers: { X-API-KEY: "{{ lookup('env', 'BAZARR_API_KEY') }}" }, status: 200 }
+    - { headers: {}, status: 401 }
+  loop_control: { label: "{{ item.status }}" }
+  register: baz
+  until: baz.status == item.status
+  retries: 30
+  delay: 5
+  no_log: true
+  tags: [acquire]
+
+- name: Each app answers through Caddy
+  ansible.builtin.uri:
+    url: "https://{{ item }}.{{ domain }}/"
+    follow_redirects: none
+    status_code: [200, 302, 303, 401]
+  loop: "{{ acquire.apps.keys() | list }}"
+  register: via_caddy
+  # Reason: a new site waits a few seconds for its certificate
+  until: via_caddy.status in [200, 302, 303, 401]
+  retries: 12
+  delay: 5
+  delegate_to: localhost
+  become: false
+  tags: [acquire]
+
+- name: Each downloader has its library and SABnzbd
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ item.0.value.port }}/api/{{ item.0.value.api }}/{{ item.1 }}"
+    headers: { X-Api-Key: "{{ lookup('env', item.0.key | upper ~ '_API_KEY') }}" }
+  loop: "{{ acquire.apps | dict2items | selectattr('value.library', 'defined') | product(['rootfolder', 'downloadclient']) }}"
+  loop_control: { label: "{{ item.0.key }} {{ item.1 }}" }
+  register: wired
+  failed_when: wired.json | length != 1
+  no_log: true
+  tags: [acquire]
+
+- name: Prowlarr feeds every downloader
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.prowlarr.port }}/api/v1/applications"
+    headers: { X-Api-Key: "{{ lookup('env', 'PROWLARR_API_KEY') }}" }
+  register: fed
+  failed_when: fed.json | map(attribute='name') | map('lower') | sort != ['lazylibrarian', 'lidarr', 'radarr', 'sonarr']
+  no_log: true
+  tags: [acquire]

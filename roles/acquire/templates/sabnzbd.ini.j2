@@ -1,0 +1,20 @@
+# Seeded once; SABnzbd fills in its defaults and owns the file after that.
+[misc]
+host = ::
+port = {{ acquire.apps.sabnzbd.port }}
+api_key = {{ lookup('env', 'SABNZBD_API_KEY') | mandatory }}
+username = {{ matrix.owner }}
+password = {{ lookup('env', 'MEDIA_OWNER_PASSWORD') | mandatory }}
+# Reason: SABnzbd refuses hostnames it doesn't know; the arrs reach it as sabnzbd on the compose network
+host_whitelist = sabnzbd.{{ domain }}, sabnzbd
+download_dir = /data/usenet/incomplete
+complete_dir = /data/usenet/complete
+[categories]
+{% for app, a in acquire.apps.items() if a.library is defined %}
+[[{{ a.library }}]]
+name = {{ a.library }}
+dir = {{ a.library }}
+{% endfor %}
+[[books]]
+name = books
+dir = books
