@@ -3,7 +3,7 @@ services:
   speaches:
     image: {{ speech.speaches_image }}
     restart: unless-stopped
-    ports: ["127.0.0.1:8001:8000"]
+    ports: ["127.0.0.1:{{ speech.port }}:8000"]
     environment:
       ENABLE_UI: "false"
       WHISPER__COMPUTE_TYPE: int8
@@ -19,10 +19,10 @@ services:
       WYOMING_URI: tcp://127.0.0.1:10300
       WYOMING_LANGUAGES: en
       STT_BACKEND: SPEACHES
-      STT_OPENAI_URL: http://127.0.0.1:8001/v1
+      STT_OPENAI_URL: http://127.0.0.1:{{ speech.port }}/v1
       STT_MODELS: {{ speech.stt_model }}
       TTS_BACKEND: SPEACHES
-      TTS_OPENAI_URL: http://127.0.0.1:8001/v1
+      TTS_OPENAI_URL: http://127.0.0.1:{{ speech.port }}/v1
       TTS_MODELS: {{ speech.tts_model }}
       TTS_VOICES: {{ speech.voice }}
 volumes:

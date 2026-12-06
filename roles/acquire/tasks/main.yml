@@ -78,6 +78,33 @@
     apply: { tags: [acquire] }
   tags: [acquire]
 
+- name: Install the audiobook converter and its check book
+  ansible.builtin.copy: "{{ item }}"
+  loop:
+    - { content: "{{ lookup('template', 'audiobooks.sh.j2') }}", dest: "{{ acquire.dir }}/audiobooks.sh", mode: "0755" }
+    - { src: check.epub, dest: "{{ acquire.dir }}/check.epub", mode: "0644" }
+  loop_control: { label: "{{ item.dest }}" }
+  tags: [acquire]
+
+- name: Give the converter a work dir beside the library, so finished books move in instantly
+  ansible.builtin.file:
+    path: "{{ media.data }}/usenet/incomplete/audiobooks"
+    state: directory
+    owner: "{{ media.uid }}"
+    group: "{{ media.uid }}"
+    mode: "0775"
+  tags: [acquire]
+
+- name: Voice new ebooks every few minutes
+  ansible.builtin.cron:
+    name: audiobooks
+    minute: "*/{{ acquire.audiobooks.minutes }}"
+    # Reason: flock skips a run while the last one is still converting a long book
+    job: >-
+      flock -n /run/audiobooks.lock {{ acquire.dir }}/audiobooks.sh {{ media.data }}/media/books
+      {{ media.data }}/media/audiobooks {{ media.data }}/usenet/incomplete/audiobooks 2>&1 | logger -t audiobooks
+  tags: [acquire]
+
 - name: Route each app's subdomain
   ansible.builtin.include_role:
     name: caddy

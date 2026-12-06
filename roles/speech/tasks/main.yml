@@ -36,7 +36,7 @@
 
 - name: Speaches answers
   ansible.builtin.uri:
-    url: http://127.0.0.1:8001/health
+    url: http://127.0.0.1:{{ speech.port }}/health
   register: health
   until: health.status == 200
   retries: 30

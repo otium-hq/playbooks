@@ -100,3 +100,21 @@
   failed_when: fed.json | map(attribute='name') | map('lower') | sort != ['lazylibrarian', 'lidarr', 'radarr', 'sonarr']
   no_log: true
   tags: [acquire]
+
+- name: An ebook with no audiobook becomes one, once
+  ansible.builtin.shell: |
+    set -e
+    c={{ acquire.dir }}/convert-check
+    rm -rf "$c"
+    mkdir -p "$c/books/Check Author/Check Title" "$c/audiobooks" "$c/work"
+    cp {{ acquire.dir }}/check.epub "$c/books/Check Author/Check Title/"
+    chown -R {{ media.uid }}:{{ media.uid }} "$c"
+    {{ acquire.dir }}/audiobooks.sh "$c/books" "$c/audiobooks" "$c/work"
+    ls "$c/audiobooks/Check Author/Check Title/" | grep -c '\.mp3$'
+    echo "second pass: $({{ acquire.dir }}/audiobooks.sh "$c/books" "$c/audiobooks" "$c/work")"
+    rm -rf "$c"
+  register: convert_check
+  changed_when: false
+  failed_when: >-
+    convert_check.rc != 0 or convert_check.stdout_lines[-1] != 'second pass: '
+  tags: [acquire]
