@@ -9,7 +9,7 @@
     fi
     cat /etc/caddy/ollama.hash
   environment:
-    PW: "{{ lookup('env', 'OLLAMA_PASSWORD') | mandatory }}"
+    PW: "{{ lookup('env', 'OLLAMA_PASSWORD') }}"
   register: ollama_hash
   changed_when: "'changed' in ollama_hash.stderr"
   no_log: true

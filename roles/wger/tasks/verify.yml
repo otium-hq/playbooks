@@ -46,7 +46,7 @@
   ansible.builtin.uri:
     url: "https://wger.{{ domain }}/api/v2/userprofile/"
     headers:
-      Authorization: "Token {{ lookup('env', 'WGER_API_TOKEN') | mandatory }}"
+      Authorization: "Token {{ lookup('env', 'WGER_API_TOKEN') }}"
   no_log: true
   delegate_to: localhost
   become: false

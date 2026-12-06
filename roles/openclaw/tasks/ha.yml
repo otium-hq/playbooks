@@ -22,7 +22,7 @@
     url: "https://ha.{{ domain }}/api/conversation/process"
     method: POST
     headers:
-      Authorization: "Bearer {{ lookup('env', 'HOME_ASSISTANT_TOKEN') | mandatory }}"
+      Authorization: "Bearer {{ lookup('env', 'HOME_ASSISTANT_TOKEN') }}"
     body_format: json
     body:
       text: "What is 17 times 23? Reply with the number only."

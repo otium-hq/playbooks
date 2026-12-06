@@ -57,7 +57,7 @@
       - exec
       - -T
       - -e
-      - "API_KEY={{ lookup('env', 'OPEN_WEARABLES_API_KEY') | mandatory }}"
+      - "API_KEY={{ lookup('env', 'OPEN_WEARABLES_API_KEY') }}"
       - app
       - uv
       - run
@@ -116,7 +116,7 @@
   ansible.builtin.uri:
     url: "https://wearables.{{ domain }}/api/v1/users"
     headers:
-      X-Open-Wearables-API-Key: "{{ lookup('env', 'OPEN_WEARABLES_API_KEY') | mandatory }}"
+      X-Open-Wearables-API-Key: "{{ lookup('env', 'OPEN_WEARABLES_API_KEY') }}"
   no_log: true
   delegate_to: localhost
   become: false

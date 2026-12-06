@@ -5,7 +5,7 @@
     method: POST
     headers: { Authorization: 'MediaBrowser Client="playbook", Device="playbook", DeviceId="playbook", Version="1"' }
     body_format: json
-    body: { Username: "{{ matrix.owner }}", Pw: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') | mandatory }}" }
+    body: { Username: "{{ matrix.owner }}", Pw: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') }}" }
   register: jf_login
   no_log: true
   tags: [media]
@@ -15,7 +15,7 @@
     url: "http://127.0.0.1:{{ media.apps.audiobookshelf.port }}/login"
     method: POST
     body_format: json
-    body: { username: "{{ matrix.owner }}", password: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') | mandatory }}" }
+    body: { username: "{{ matrix.owner }}", password: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') }}" }
   register: abs_login
   no_log: true
   tags: [media]

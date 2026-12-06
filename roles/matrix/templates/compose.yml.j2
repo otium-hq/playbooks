@@ -42,7 +42,7 @@ services:
     environment:
       POSTGRES_USER: synapse
       POSTGRES_DB: synapse
-      POSTGRES_PASSWORD: "{{ lookup('env', 'SYNAPSE_DB_PASSWORD') | mandatory }}"
+      POSTGRES_PASSWORD: "{{ lookup('env', 'SYNAPSE_DB_PASSWORD') }}"
       # Reason: Synapse refuses databases that aren't UTF8 with C collation
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --lc-collate=C --lc-ctype=C
     volumes:

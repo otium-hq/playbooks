@@ -11,8 +11,8 @@
     garage -c /etc/garage.toml key info "$KEY_ID" >/dev/null 2>&1
     || { garage -c /etc/garage.toml key import --yes -n {{ bucket.name }} "$KEY_ID" "$SECRET" >/dev/null && echo imported; }
   environment:
-    KEY_ID: "{{ lookup('env', bucket.key_env ~ '_KEY_ID') | mandatory }}"
-    SECRET: "{{ lookup('env', bucket.key_env ~ '_SECRET') | mandatory }}"
+    KEY_ID: "{{ lookup('env', bucket.key_env ~ '_KEY_ID') }}"
+    SECRET: "{{ lookup('env', bucket.key_env ~ '_SECRET') }}"
   register: imported
   changed_when: "'imported' in imported.stdout"
   no_log: true

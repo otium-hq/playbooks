@@ -67,7 +67,7 @@
 
 - name: Fingerprint the admin password
   ansible.builtin.copy:
-    content: "{{ lookup('env', 'WGER_ADMIN_PASSWORD') | mandatory | hash('sha256') }}"
+    content: "{{ lookup('env', 'WGER_ADMIN_PASSWORD') | hash('sha256') }}"
     dest: "{{ wger.dir }}/admin.stamp"
     mode: "0600"
   register: admin_stamp
@@ -107,7 +107,7 @@
       - exec
       - -T
       - -e
-      - "API_TOKEN={{ lookup('env', 'WGER_API_TOKEN') | mandatory }}"
+      - "API_TOKEN={{ lookup('env', 'WGER_API_TOKEN') }}"
       - web
       - python3
       - manage.py

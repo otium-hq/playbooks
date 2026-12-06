@@ -116,9 +116,9 @@
       - -u
       - "{{ item }}"
       - -p
-      - "{{ lookup('env', 'MATRIX_' ~ ('OWNER' if item == matrix.owner else item | upper) ~ '_PASSWORD') | mandatory }}"
+      - "{{ lookup('env', 'MATRIX_' ~ ('OWNER' if item == matrix.owner else item | upper) ~ '_PASSWORD') }}"
       - -k
-      - "{{ lookup('env', 'SYNAPSE_REGISTRATION_SECRET') | mandatory }}"
+      - "{{ lookup('env', 'SYNAPSE_REGISTRATION_SECRET') }}"
       - http://localhost:8008
   loop: "{{ [matrix.owner] + openclaw.agents + matrix.bots }}"
   register: matrix_accounts

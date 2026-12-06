@@ -1,8 +1,8 @@
 # Managed by playbooks/roles/matrix. Tells Synapse which users the {{ bridge }} bridge owns.
 id: {{ bridge }}
 url: http://{{ bridge }}:{{ matrix.bridges[bridge].port }}
-as_token: "{{ lookup('env', bridge | upper ~ '_AS_TOKEN') | mandatory }}"
-hs_token: "{{ lookup('env', bridge | upper ~ '_HS_TOKEN') | mandatory }}"
+as_token: "{{ lookup('env', bridge | upper ~ '_AS_TOKEN') }}"
+hs_token: "{{ lookup('env', bridge | upper ~ '_HS_TOKEN') }}"
 # Reason: Synapse wants a sender; the bridge talks as its bot, so this one stays unused
 sender_localpart: {{ bridge }}-sender
 rate_limited: false

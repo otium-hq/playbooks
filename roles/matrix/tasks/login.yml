@@ -7,7 +7,7 @@
     body:
       type: m.login.password
       identifier: { type: m.id.user, user: "{{ account }}" }
-      password: "{{ lookup('env', 'MATRIX_' ~ ('OWNER' if account == matrix.owner else account | upper) ~ '_PASSWORD') | mandatory }}"
+      password: "{{ lookup('env', 'MATRIX_' ~ ('OWNER' if account == matrix.owner else account | upper) ~ '_PASSWORD') }}"
       initial_device_display_name: playbook-check
   register: login
   no_log: true

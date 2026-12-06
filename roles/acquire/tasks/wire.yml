@@ -20,7 +20,7 @@
     body_format: json
     body: >-
       {{ item.json | combine({'authenticationMethod': 'forms', 'username': matrix.owner,
-         'password': lookup('env', 'MEDIA_OWNER_PASSWORD') | mandatory,
+         'password': lookup('env', 'MEDIA_OWNER_PASSWORD'),
          'passwordConfirmation': lookup('env', 'MEDIA_OWNER_PASSWORD')}) }}
     status_code: [200, 202]
   loop: "{{ arr_host.results | rejectattr('json.username', 'equalto', matrix.owner) }}"
@@ -71,7 +71,7 @@
         - { name: host, value: sabnzbd }
         - { name: port, value: "{{ acquire.apps.sabnzbd.port }}" }
         - { name: useSsl, value: false }
-        - { name: apiKey, value: "{{ lookup('env', 'SABNZBD_API_KEY') | mandatory }}" }
+        - { name: apiKey, value: "{{ lookup('env', 'SABNZBD_API_KEY') }}" }
         - { name: "{{ item.item.0.value.category_field }}", value: "{{ item.item.0.value.library }}" }
     status_code: 201
   loop: "{{ arr_lists.results | selectattr('item.1', 'equalto', 'downloadclient') | selectattr('json', 'equalto', []) }}"
@@ -99,7 +99,7 @@
       fields:
         - { name: prowlarrUrl, value: "http://prowlarr:{{ acquire.apps.prowlarr.port }}" }
         - { name: baseUrl, value: "http://{{ item }}:{{ acquire.apps[item].port }}" }
-        - { name: apiKey, value: "{{ lookup('env', item | upper ~ '_API_KEY') | mandatory }}" }
+        - { name: apiKey, value: "{{ lookup('env', item | upper ~ '_API_KEY') }}" }
     status_code: 201
   loop: >-
     {{ (acquire.apps | dict2items | selectattr('value.library', 'defined') | map(attribute='key') | list + ['lazylibrarian'])

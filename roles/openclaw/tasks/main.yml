@@ -131,7 +131,7 @@
 - name: Write the gateway secrets
   ansible.builtin.copy:
     dest: "{{ openclaw.dir }}/.env"
-    content: "OPENCLAW_GATEWAY_TOKEN={{ lookup('env', 'OPENCLAW_GATEWAY_TOKEN') | mandatory }}\n"
+    content: "OPENCLAW_GATEWAY_TOKEN={{ lookup('env', 'OPENCLAW_GATEWAY_TOKEN') }}\n"
     mode: "0600"
   no_log: true
   tags: [openclaw]

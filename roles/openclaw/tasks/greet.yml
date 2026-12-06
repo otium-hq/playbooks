@@ -33,7 +33,7 @@
         body:
           type: m.login.password
           identifier: { type: m.id.user, user: "{{ matrix.owner }}" }
-          password: "{{ lookup('env', 'MATRIX_OWNER_PASSWORD') | mandatory }}"
+          password: "{{ lookup('env', 'MATRIX_OWNER_PASSWORD') }}"
           initial_device_display_name: playbook-greeting
       register: owner_login
       no_log: true

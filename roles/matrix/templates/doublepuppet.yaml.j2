@@ -2,8 +2,8 @@
 # from the phone show up as the owner in Element instead of as a bridge ghost.
 id: doublepuppet
 url: null
-as_token: "{{ lookup('env', 'DOUBLEPUPPET_AS_TOKEN') | mandatory }}"
-hs_token: "{{ lookup('env', 'DOUBLEPUPPET_HS_TOKEN') | mandatory }}"
+as_token: "{{ lookup('env', 'DOUBLEPUPPET_AS_TOKEN') }}"
+hs_token: "{{ lookup('env', 'DOUBLEPUPPET_HS_TOKEN') }}"
 sender_localpart: doublepuppet-sender
 rate_limited: false
 namespaces:

@@ -35,7 +35,7 @@
         url: "{{ jf }}/User"
         method: POST
         body_format: json
-        body: { Name: "{{ matrix.owner }}", Password: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') | mandatory }}" }
+        body: { Name: "{{ matrix.owner }}", Password: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') }}" }
         status_code: [200, 204]
       no_log: true
 
@@ -51,7 +51,7 @@
     url: "http://127.0.0.1:{{ media.apps.navidrome.port }}/auth/createAdmin"
     method: POST
     body_format: json
-    body: { username: "{{ matrix.owner }}", password: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') | mandatory }}" }
+    body: { username: "{{ matrix.owner }}", password: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') }}" }
   when: first_run.results[1].content is search('firstTime\\W+true')
   no_log: true
   changed_when: true
@@ -62,7 +62,7 @@
     url: "http://127.0.0.1:{{ media.apps.audiobookshelf.port }}/init"
     method: POST
     body_format: json
-    body: { newRoot: { username: "{{ matrix.owner }}", password: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') | mandatory }}" } }
+    body: { newRoot: { username: "{{ matrix.owner }}", password: "{{ lookup('env', 'MEDIA_OWNER_PASSWORD') }}" } }
   when: not first_run.results[2].json.isInit
   no_log: true
   changed_when: true
