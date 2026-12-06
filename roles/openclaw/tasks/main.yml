@@ -183,16 +183,12 @@
     apply: { tags: [openclaw] }
   tags: [openclaw]
 
-- name: Check each agent's skills
+- name: Check skills, voice notes and Home Assistant, then set the balance alert
   ansible.builtin.include_tasks:
-    file: skills.yml
+    file: "{{ check }}.yml"
     apply: { tags: [openclaw] }
-  tags: [openclaw]
-
-- name: Check Home Assistant reaches assistant
-  ansible.builtin.include_tasks:
-    file: ha.yml
-    apply: { tags: [openclaw] }
+  loop: [skills, voice, ha, balance]
+  loop_control: { loop_var: check }
   tags: [openclaw]
 
 - name: Include the Caddy routes

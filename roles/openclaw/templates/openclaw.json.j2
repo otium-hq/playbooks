@@ -34,7 +34,8 @@
     "entries": {
 {% for id in openclaw.agents %}
       "{{ id }}": {
-        "workspace": "~/.openclaw/workspace-{{ id }}"
+        "workspace": "~/.openclaw/workspace-{{ id }}",
+        "tts": { "providers": { "openai": { "speakerVoice": "{{ openclaw.voices[id] }}" } } }
 {%- if id == 'assistant' %},
         "subagents": { "allowAgents": {{ openclaw.agents | reject('equalto', 'assistant') | list | to_json }} }
 {%- elif id == 'engineer' %},
@@ -112,5 +113,32 @@
     { "agentId": "{{ id }}", "match": { "channel": "matrix", "accountId": "{{ id }}" } }{{ "," if not loop.last }}
 {% endfor %}
   ],
-  "tools": { "exec": { "mode": "full" } }
+{# Reason: Kokoro answers only mp3/flac/wav/pcm and the image has no ffmpeg for Opus, so replies land as mp3 audio, not voice bubbles #}
+  "tts": {
+    "auto": "inbound",
+    "provider": "openai",
+    "providers": {
+      "openai": {
+        "apiKey": "local",
+        "baseUrl": "http://127.0.0.1:{{ speech.port }}/v1",
+        "model": "{{ speech.tts_model }}",
+        "responseFormat": "mp3"
+      }
+    }
+  },
+  "tools": {
+    "exec": { "mode": "full" },
+    "media": {
+      "audio": { "enabled": true },
+{# Reason: a CLI entry reaches the tower's Whisper with no fake OpenAI auth profile #}
+      "models": [{
+        "type": "cli",
+        "command": "curl",
+        "args": ["-sS", "-F", "file=@{{ '{{' }}AttachmentPath{{ '}}' }}", "-F", "model={{ speech.stt_model }}", "-F", "response_format=text",
+                 "http://127.0.0.1:{{ speech.port }}/v1/audio/transcriptions"],
+        "timeoutSeconds": 120,
+        "capabilities": ["audio"]
+      }]
+    }
+  }
 }

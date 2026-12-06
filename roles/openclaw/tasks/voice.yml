@@ -1,0 +1,11 @@
+# Voice notes both ways through the tower's speech stack: Kokoro speaks, Whisper listens.
+- name: The gateway speaks a sentence and hears it back
+  ansible.builtin.shell: |
+    set -e
+    g="docker exec openclaw-gateway-1 node dist/index.js"
+    $g infer tts convert --text "The voice check works." --output /tmp/voice-check.mp3 --json >/dev/null
+    $g infer audio transcribe --file /tmp/voice-check.mp3 --json
+    docker exec openclaw-gateway-1 rm -f /tmp/voice-check.mp3
+  register: voice_check
+  changed_when: false
+  failed_when: voice_check.rc != 0 or 'voice check works' not in voice_check.stdout | lower
