@@ -110,7 +110,7 @@ acquire:
     lazylibrarian: { image: "lscr.io/linuxserver/lazylibrarian:9427867b-ls415@sha256:f2953d96f10cc687156761b1c18c99e54e2e21d9750a3383cab3c334a1cc925e", port: 5299 }
     bazarr: { image: "lscr.io/linuxserver/bazarr:v1.6.2-ls375@sha256:77e30b8d0b2c2c5e23b011bb14b37ca590f17627bf2f0b4852323a3e6acd3ec6", port: 6767 }
   audiobooks:                       # ebooks with no audiobook get voiced by the speech stack's Kokoro
-    image: "ghcr.io/p0n1/epub_to_audiobook:v0.8.8@sha256:96a59fa00d6feca267ed11f4bda0c185d10c6f148b1459f78fbbffda15c0997a"
+    image: "registry.gitlab.com/otium-hq/epub-audiobook:0.8.8-dc5d2210@sha256:7b995300518b41d11bb644365cc616f3a5a2c44342d1990d1025ffd3a407e85b"   # our fork: reads in spine order, skips the TOC
     voice: bm_george                # British male; the speech stack keeps its own voice
     minutes: 15                     # cron interval
 speech:
