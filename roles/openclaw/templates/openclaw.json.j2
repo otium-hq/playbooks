@@ -112,9 +112,12 @@
     { "agentId": "{{ id }}", "match": { "channel": "matrix", "accountId": "{{ id }}" } }{{ "," if not loop.last }}
 {% endfor %}
   ],
-{# Reason: Kokoro answers only mp3/flac/wav/pcm and the image has no ffmpeg for Opus, so replies land as mp3 audio, not voice bubbles #}
+{# Reason: Kokoro answers only mp3/flac/wav/pcm; Matrix still sends mp3 as a voice message.
+   Model overrides stay off: each agent's voice is set here, and the directive hint makes the model
+   repeat its spoken line in the text reply #}
   "tts": {
     "auto": "inbound",
+    "modelOverrides": { "enabled": false },
     "provider": "openai",
     "providers": {
       "openai": {

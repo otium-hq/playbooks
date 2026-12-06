@@ -9,3 +9,11 @@
   register: voice_check
   changed_when: false
   failed_when: voice_check.rc != 0 or 'voice check works' not in voice_check.stdout | lower
+
+# Reason: with overrides on, the prompt invites [[tts:...]] directives; the model then garbles them
+# and the spoken line shows up twice in the text reply. Each agent's voice is set in config instead.
+- name: Agents aren't told to write voice directives
+  ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js config get tts.modelOverrides.enabled
+  register: tts_overrides
+  changed_when: false
+  failed_when: tts_overrides.stdout | trim != 'false'
