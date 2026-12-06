@@ -14,8 +14,8 @@ nameservers: [8.8.8.8, 8.8.4.4]     # tower resolv.conf, same as its DHCP lease
 openclaw:
   image: openclaw/openclaw:2026.12.1
   dir: /srv/openclaw
-  model: qwen3.8:27b                # local model: vision + tools; see agents readme
-  thinking: ultra                   # the model only offers off or ultra; off leaks reasoning into replies
+  model: gemma4:26b                 # local fallback: vision + tools, fits both GPUs, ~48 tok/s
+  thinking: "off"                   # fallback favours speed; this model answers cleanly with thinking off
   cloud_model: deepseek/deepseek-v4-pro   # primary for every agent; the local model above is the fallback
   agents: [assistant, mind, body, engineer]   # assistant is the front door and system agent
   deepseek_alert: { usd: 1, cron: "0 9 * * *" }   # assistant DMs the owner when the balance is below usd

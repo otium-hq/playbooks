@@ -17,3 +17,14 @@
   failed_when: >-
     (agent_run.stdout | from_json).provider ~ '/' ~ (agent_run.stdout | from_json).model != openclaw.cloud_model
     or 'smoke-ok' not in (agent_run.stdout | from_json).outputs[0].text
+
+# Reason: the fallback only runs when the cloud is down, so nothing else would notice it broken
+- name: The local fallback answers through the gateway
+  ansible.builtin.command: >-
+    docker exec openclaw-gateway-1 node dist/index.js infer model run --agent assistant
+    --model ollama/{{ openclaw.model }} --prompt "Reply with exactly: smoke-ok" --json
+  register: local_run
+  changed_when: false
+  failed_when: >-
+    (local_run.stdout | from_json).provider ~ '/' ~ (local_run.stdout | from_json).model != 'ollama/' ~ openclaw.model
+    or 'smoke-ok' not in (local_run.stdout | from_json).outputs[0].text

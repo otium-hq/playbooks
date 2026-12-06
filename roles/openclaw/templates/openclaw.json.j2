@@ -27,8 +27,7 @@
       "skipBootstrap": true,
       "model": { "primary": "{{ openclaw.cloud_model }}", "fallbacks": ["ollama/{{ openclaw.model }}"] },
       "mediaModels": { "image": { "primary": "comfy/workflow" } },
-{# Reason: with thinking off this model sometimes writes its reasoning into the reply;
-   on, Ollama returns it separately and OpenClaw keeps it out of messages #}
+{# Reason: this map is also the allowlist for model overrides, so the fallback must be listed #}
       "models": { "ollama/{{ openclaw.model }}": { "params": { "thinking": "{{ openclaw.thinking }}" } } }
     },
     "entries": {
