@@ -1,0 +1,15 @@
+# Managed by playbooks/roles/life.
+[server]
+hosts = 0.0.0.0:5232
+
+[auth]
+type = htpasswd
+htpasswd_filename = /etc/radicale/users
+htpasswd_encryption = bcrypt
+
+[rights]
+# Reason: each user sees only their own calendars and contacts
+type = owner_only
+
+[storage]
+filesystem_folder = /var/lib/radicale/collections

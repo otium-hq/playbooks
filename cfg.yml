@@ -99,6 +99,18 @@ media:
     jellyfin: { image: "lscr.io/linuxserver/jellyfin:12.4ubu2604-ls62@sha256:9f26191bf81291cc4b5daf8459813b28bbeec8f3ded052d0c17cba892b261f6d", port: 8096, health: /health }
     navidrome: { image: "deluan/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4", port: 4533, health: /ping }
     audiobookshelf: { image: "ghcr.io/advplyr/audiobookshelf:2.38.0@sha256:60064c23f32fd9099fd39e82c5132c51701d1221135bbca04cd099b589e1edc3", port: 13378, health: /healthcheck }
+life:
+  dir: /srv/life
+  uid: 2001                         # paperless and radicale both run as this user and own their dirs
+  paperless:
+    image: "ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9"
+    postgres_image: postgres:18.7
+    redis_image: redis:8.12.0-alpine
+    port: 8010                      # loopback; Caddy fronts it as paperless.<domain>
+    ocr_language: eng
+  radicale:
+    image: "ghcr.io/kozea/radicale:3.9.3@sha256:93f3677e53cab716562b33fa377457ffc994f684ef7df3764ec391bc51b42797"
+    port: 5232                      # loopback; Caddy fronts it as radicale.<domain>
 acquire:
   dir: /srv/acquire
   apps:                             # app -> loopback port; Caddy fronts each as <app>.<domain>
