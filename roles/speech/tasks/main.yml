@@ -18,6 +18,22 @@
     mode: "0755"
   tags: [speech]
 
+- name: Check out the call-hearing fork
+  ansible.builtin.git:
+    repo: "{{ speech.calls.repo }}"
+    version: "{{ speech.calls.version }}"
+    dest: "{{ speech.dir }}/whisperlivekit"
+    depth: 1
+  tags: [speech]
+
+- name: Copy the call check into the project
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ speech.dir }}/check/"
+    mode: "0644"
+  loop: [call_check.py, call-check.ulaw]
+  tags: [speech]
+
 - name: Write the compose project
   ansible.builtin.template:
     src: compose.yml.j2
@@ -32,6 +48,8 @@
     # Reason: same project name as the old stack, so the downloaded models volume carries over
     project_name: speech
     wait: true
+    # Reason: the first build of the CUDA image and model download take a while
+    wait_timeout: 1800
   tags: [speech]
 
 - name: Speaches answers
@@ -54,4 +72,14 @@
   ansible.builtin.file:
     path: "{{ legacy_compose_root }}/speech"
     state: absent
+  tags: [speech]
+
+- name: Calls transcribe phone audio
+  # Reason: the voice-call plugin streams Twilio's 8 kHz mu-law over Deepgram's protocol
+  ansible.builtin.command:
+    argv: [docker, compose, -p, speech, exec, -T, calls, python, /check/call_check.py, /check/call-check.ulaw]
+    chdir: "{{ speech.dir }}"
+  register: call_check
+  changed_when: false
+  failed_when: "'member' not in call_check.stdout | lower"
   tags: [speech]

@@ -133,3 +133,9 @@ speech:
   stt_model: Systran/faster-distil-whisper-small.en
   tts_model: speaches-ai/Kokoro-82M-v1.0-ONNX
   voice: af_heart
+  calls:                            # phone-call hearing: WhisperLiveKit fork, Deepgram-style streaming API
+    repo: https://gitlab.com/otium-hq/whisperlivekit.git
+    version: c29f99526f12d1a60deda96dc1c689b38027bc3f
+    port: 8006                      # loopback; OpenClaw's voice-call plugin dials ws://127.0.0.1:8006/v1/listen
+    gpu: 0
+    model: large-v3-turbo
