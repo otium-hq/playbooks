@@ -1,5 +1,5 @@
 # Runs before the config is written: the config enables the plugin, so it must already be installed.
-# Reason: the CLI needs the gateway's lock; inside the running gateway it has it, on a fresh box nothing holds it
+# Reason: listing works inside the running gateway; installs are offline-only, so they run in a fresh container
 - name: Pick how to run the OpenClaw CLI
   ansible.builtin.set_fact:
     openclaw_cli: >-
@@ -14,11 +14,26 @@
   register: plugins
   changed_when: false
 
-- name: Install the pinned plugins
+- name: Find the plugins that need installing
   vars:
     installed: "{{ (plugins.stdout | from_json).plugins | selectattr('id', 'equalto', item.key) | map(attribute='version') | list }}"
-  ansible.builtin.command: "{{ openclaw_cli }} plugins install {{ item.value }} --pin --force"
+  ansible.builtin.set_fact:
+    pending_plugins: "{{ (pending_plugins | default([])) + [item] }}"
   loop: "{{ openclaw.plugins | dict2items }}"
   loop_control: { label: "{{ item.key }}" }
   when: item.value.split('@')[-1] not in installed
+
+# Reason: the CLI refuses to install while a gateway owns the state, so upgrades stop it first;
+# "Start the gateway" brings it back on the pinned image
+- name: Stop the gateway for plugin installs
+  community.docker.docker_compose_v2:
+    project_src: "{{ openclaw.dir }}"
+    files: [compose.yml]
+    state: stopped
+  when: pending_plugins | default([]) | length > 0
+
+- name: Install the pinned plugins
+  ansible.builtin.command: "{{ openclaw_cli }} plugins install {{ item.value }} --pin --force"
+  loop: "{{ pending_plugins | default([]) }}"
+  loop_control: { label: "{{ item.key }}" }
   notify: Restart openclaw

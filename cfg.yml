@@ -12,7 +12,7 @@ retired_compose: [grafana, prometheus, fdroid-nginx]   # stacks under ~/docker t
 retired_services: [minio]
 nameservers: [8.8.8.8, 8.8.4.4]     # tower resolv.conf, same as its DHCP lease
 openclaw:
-  image: openclaw/openclaw:2026.12.1
+  image: openclaw/openclaw:2026.12.4
   dir: /srv/openclaw
   model: gemma4:26b                 # local fallback: vision + tools, fits both GPUs, ~48 tok/s
   thinking: "off"                   # fallback favours speed; this model answers cleanly with thinking off
@@ -26,9 +26,9 @@ openclaw:
   laptop_node: laptop               # engineer's exec target
   # Reason: plugins ship in lockstep with the gateway; keep this on the image version
   plugins:                          # plugin id -> pinned npm spec
-    matrix: npm:@openclaw/matrix@2026.12.1
-    comfy: npm:@openclaw/comfy-provider@2026.12.1
-    deepseek: npm:@openclaw/deepseek-provider@2026.12.1
+    matrix: npm:@openclaw/matrix@2026.12.4
+    comfy: npm:@openclaw/comfy-provider@2026.12.4
+    deepseek: npm:@openclaw/deepseek-provider@2026.12.4
 ollama:
   version: 0.40.19
   port: 11435                       # loopback only; Caddy fronts it as ollama.<domain>
