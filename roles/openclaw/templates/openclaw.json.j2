@@ -72,6 +72,35 @@
   "plugins": {
     "entries": {
       "matrix": { "enabled": true },
+{# Reason: calls hear through the local WhisperLiveKit fork, which speaks Deepgram's /listen and ignores the key;
+   the provider refuses to start without one #}
+      "voice-call": {
+        "enabled": true,
+        "config": {
+          "provider": "twilio",
+          "agentId": "{{ openclaw.phone.agent }}",
+          "fromNumber": "{{ lookup('env', 'TWILIO_PHONE_NUMBER') }}",
+          "toNumber": "{{ openclaw.phone.owner }}",
+          "twilio": {
+            "accountSid": "{{ lookup('env', 'TWILIO_ACCOUNT_SID') }}",
+            "authToken": { "source": "file", "provider": "agentkeys", "id": "/twilio" }
+          },
+          "serve": { "port": {{ openclaw.phone.port }}, "path": "/voice/webhook" },
+          "publicUrl": "https://openclaw.{{ domain }}/voice/webhook",
+          "webhookSecurity": { "allowedHosts": ["openclaw.{{ domain }}"], "trustedProxyIPs": ["127.0.0.1"] },
+          "inboundPolicy": "allowlist",
+          "allowFrom": ["{{ openclaw.phone.owner }}"],
+          "outbound": { "defaultMode": "conversation" },
+          "streaming": {
+            "enabled": true,
+            "provider": "deepgram",
+            "providers": {
+              "deepgram": { "apiKey": "local", "baseUrl": "ws://127.0.0.1:{{ speech.calls.port }}/v1", "model": "nova-3", "language": "en" }
+            }
+          },
+          "tts": { "providers": { "openai": { "speakerVoice": "{{ openclaw.voices[openclaw.phone.agent] }}" } } }
+        }
+      },
       "comfy": {
         "enabled": true,
         "config": {

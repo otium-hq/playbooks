@@ -1,8 +1,8 @@
-# The OTIUM number's incoming calls answer with the test line, the far end of the call-bridge test.
-- name: Name the Twilio API and the test line
+# The OTIUM number's calls go to the voice-call plugin's webhook.
+- name: Name the Twilio API and the call webhook
   ansible.builtin.set_fact:
     twilio_api: "https://api.twilio.com/2010-04-01/Accounts/{{ lookup('env', 'TWILIO_ACCOUNT_SID') }}"
-    test_line: "https://openclaw.{{ domain }}/voice/test-line"
+    call_webhook: "https://openclaw.{{ domain }}/voice/webhook"
   no_log: true
   tags: [openclaw]
 
@@ -19,18 +19,29 @@
   no_log: true
   tags: [openclaw]
 
-- name: Send the OTIUM number's calls to the test line
+- name: Send the OTIUM number's calls to the voice-call plugin
   ansible.builtin.uri:
     url: "{{ twilio_api }}/IncomingPhoneNumbers/{{ number.json.incoming_phone_numbers[0].sid }}.json"
     method: POST
     body_format: form-urlencoded
-    body: { VoiceUrl: "{{ test_line }}", VoiceMethod: POST }
+    body: { VoiceUrl: "{{ call_webhook }}", VoiceMethod: POST }
     url_username: "{{ lookup('env', 'TWILIO_ACCOUNT_SID') }}"
     url_password: "{{ lookup('env', 'TWILIO_AUTH_TOKEN') }}"
     force_basic_auth: true
-  when: number.json.incoming_phone_numbers[0].voice_url != test_line
+  when: number.json.incoming_phone_numbers[0].voice_url != call_webhook
   changed_when: true
   delegate_to: localhost
   become: false
   no_log: true
+  tags: [openclaw]
+
+# Reason: a plugin reload right after an install can leave a replacement runtime with no call speech or call store
+# (it logs "[voice-call] Failed ..." and still serves the webhook); a restart gives a clean one
+- name: The phone runtime started without errors
+  ansible.builtin.shell: |
+    since=$(docker inspect -f '{{ '{{' }}.State.StartedAt{{ '}}' }}' openclaw-gateway-1)
+    docker logs --since "$since" openclaw-gateway-1 2>&1 | grep -E '\[voice-call\] (Failed|Runtime initialized)'
+  register: phone_runtime
+  changed_when: false
+  failed_when: "'Runtime initialized' not in phone_runtime.stdout or 'Failed' in phone_runtime.stdout"
   tags: [openclaw]

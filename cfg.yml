@@ -29,6 +29,12 @@ openclaw:
     matrix: npm:@openclaw/matrix@2026.12.4
     comfy: npm:@openclaw/comfy-provider@2026.12.4
     deepseek: npm:@openclaw/deepseek-provider@2026.12.4
+    voice-call: npm:@openclaw/voice-call@2026.12.4
+  phone:                            # the OTIUM number (TWILIO_* secrets), answered by the voice-call plugin
+    agent: assistant
+    port: 3334                      # loopback webhook + media stream; Caddy fronts it on openclaw.<domain>/voice/
+    # Reason: the owner's number is personal, so it lives in the local config outside git
+    owner: "{{ (lookup('file', '~/.config/otium/cfg.local.yml') | from_yaml).phone.owner }}"
 ollama:
   version: 0.40.19
   port: 11435                       # loopback only; Caddy fronts it as ollama.<domain>

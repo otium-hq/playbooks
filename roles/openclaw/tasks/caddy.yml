@@ -46,18 +46,18 @@
   become: false
   tags: [openclaw]
 
-- name: The phone test line answers Twilio with TwiML
+# Reason: a 401 proves Caddy reaches the plugin's listener and the plugin demands Twilio's signature
+- name: The call webhook refuses unsigned requests
   ansible.builtin.uri:
-    url: "https://openclaw.{{ domain }}/voice/test-line"
+    url: "https://openclaw.{{ domain }}/voice/webhook"
     method: POST
-    return_content: true
-  register: test_line
-  until: test_line.status not in [-1, 502]
+    status_code: 401
+  register: call_webhook_check
+  until: call_webhook_check.status not in [-1, 502]
   retries: 12
   delay: 5
   delegate_to: localhost
   become: false
-  failed_when: test_line.status != 200 or 'xml' not in test_line.content_type or '<Say' not in test_line.content
   tags: [openclaw]
 
 - name: Ollama refuses without the password

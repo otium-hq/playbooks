@@ -1,9 +1,8 @@
 # Managed by playbooks/roles/openclaw.
 openclaw.{{ domain }} {
-    # Reason: the call-bridge test dials the OTIUM number, and Twilio fetches its answer here
-    handle /voice/test-line {
-        header Content-Type text/xml
-        respond `<?xml version="1.0" encoding="UTF-8"?><Response><Say>You are through to the OTIUM test line.</Say><Pause length="5"/><Say>Goodbye.</Say></Response>` 200
+    # Reason: Twilio's webhooks and media stream go to the voice-call plugin's own listener
+    handle /voice/* {
+        reverse_proxy 127.0.0.1:{{ openclaw.phone.port }}
     }
     handle {
         reverse_proxy 127.0.0.1:18789
