@@ -1,0 +1,36 @@
+# The OTIUM number's incoming calls answer with the test line, the far end of the call-bridge test.
+- name: Name the Twilio API and the test line
+  ansible.builtin.set_fact:
+    twilio_api: "https://api.twilio.com/2010-04-01/Accounts/{{ lookup('env', 'TWILIO_ACCOUNT_SID') }}"
+    test_line: "https://openclaw.{{ domain }}/voice/test-line"
+  no_log: true
+  tags: [openclaw]
+
+- name: Read the OTIUM number's call settings
+  ansible.builtin.uri:
+    url: "{{ twilio_api }}/IncomingPhoneNumbers.json?PhoneNumber={{ lookup('env', 'TWILIO_PHONE_NUMBER') | urlencode }}"
+    url_username: "{{ lookup('env', 'TWILIO_ACCOUNT_SID') }}"
+    url_password: "{{ lookup('env', 'TWILIO_AUTH_TOKEN') }}"
+    force_basic_auth: true
+  register: number
+  failed_when: number.json.incoming_phone_numbers | length != 1
+  delegate_to: localhost
+  become: false
+  no_log: true
+  tags: [openclaw]
+
+- name: Send the OTIUM number's calls to the test line
+  ansible.builtin.uri:
+    url: "{{ twilio_api }}/IncomingPhoneNumbers/{{ number.json.incoming_phone_numbers[0].sid }}.json"
+    method: POST
+    body_format: form-urlencoded
+    body: { VoiceUrl: "{{ test_line }}", VoiceMethod: POST }
+    url_username: "{{ lookup('env', 'TWILIO_ACCOUNT_SID') }}"
+    url_password: "{{ lookup('env', 'TWILIO_AUTH_TOKEN') }}"
+    force_basic_auth: true
+  when: number.json.incoming_phone_numbers[0].voice_url != test_line
+  changed_when: true
+  delegate_to: localhost
+  become: false
+  no_log: true
+  tags: [openclaw]

@@ -183,11 +183,11 @@
     apply: { tags: [openclaw] }
   tags: [openclaw]
 
-- name: Check skills, voice notes and Home Assistant, then set the balance alert
+- name: Check skills, voice notes and Home Assistant, set the balance alert and the phone test line
   ansible.builtin.include_tasks:
     file: "{{ check }}.yml"
     apply: { tags: [openclaw] }
-  loop: [skills, voice, ha, balance]
+  loop: [skills, voice, ha, balance, phone]
   loop_control: { loop_var: check }
   tags: [openclaw]
 

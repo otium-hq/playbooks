@@ -46,6 +46,20 @@
   become: false
   tags: [openclaw]
 
+- name: The phone test line answers Twilio with TwiML
+  ansible.builtin.uri:
+    url: "https://openclaw.{{ domain }}/voice/test-line"
+    method: POST
+    return_content: true
+  register: test_line
+  until: test_line.status not in [-1, 502]
+  retries: 12
+  delay: 5
+  delegate_to: localhost
+  become: false
+  failed_when: test_line.status != 200 or 'xml' not in test_line.content_type or '<Say' not in test_line.content
+  tags: [openclaw]
+
 - name: Ollama refuses without the password
   ansible.builtin.uri:
     url: "https://ollama.{{ domain }}/api/tags"
