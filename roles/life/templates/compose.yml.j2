@@ -48,5 +48,6 @@ services:
     volumes:
       - ./radicale/config:/etc/radicale/config:ro
       - ./radicale/users:/etc/radicale/users:ro
+      - ./radicale/rights:/etc/radicale/rights:ro
       - ./radicale/collections:/var/lib/radicale/collections
     ports: ["127.0.0.1:{{ life.radicale.port }}:5232"]

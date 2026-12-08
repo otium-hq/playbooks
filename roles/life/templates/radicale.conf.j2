@@ -8,8 +8,9 @@ htpasswd_filename = /etc/radicale/users
 htpasswd_encryption = bcrypt
 
 [rights]
-# Reason: each user sees only their own calendars and contacts
-type = owner_only
+# Reason: each user keeps to their own collections; the agent also reaches the owner's calendars
+type = from_file
+file = /etc/radicale/rights
 
 [storage]
 filesystem_folder = /var/lib/radicale/collections

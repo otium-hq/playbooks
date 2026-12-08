@@ -141,6 +141,26 @@
       ansible.builtin.uri:
         url: "{{ cal }}check.ics"
         status_code: 401
+
+    # Reason: the agent's login reaches the owner's calendars and nothing else
+    - name: The agent reads the owner's event
+      ansible.builtin.uri:
+        url: "{{ cal }}check.ics"
+        status_code: 200
+        url_username: "{{ life.radicale.agent }}"
+        url_password: "{{ lookup('env', 'LIFE_AGENT_PASSWORD') }}"
+        force_basic_auth: true
+      no_log: true
+
+    - name: The agent can't create calendars of its own beside the owner's
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ life.radicale.port }}/{{ life.radicale.agent }}/stray/"
+        method: MKCOL
+        status_code: 403
+        url_username: "{{ life.radicale.agent }}"
+        url_password: "{{ lookup('env', 'LIFE_AGENT_PASSWORD') }}"
+        force_basic_auth: true
+      no_log: true
   always:
     - name: Remove the check calendar
       ansible.builtin.uri:

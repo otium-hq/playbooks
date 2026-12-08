@@ -28,8 +28,10 @@
     - { src: compose.yml.j2, dest: compose.yml, mode: "0600" }
     - { src: paperless.env.j2, dest: paperless.env, mode: "0600" }
     - { src: radicale.conf.j2, dest: radicale/config, mode: "0644" }
+    - { src: rights.j2, dest: radicale/rights, mode: "0644" }
   loop_control: { label: "{{ item.dest }}" }
   no_log: true
+  notify: Restart Radicale
   tags: [life]
 
 # Reason: the stamp holds the password's fingerprint and is written only after both apps took
@@ -48,14 +50,37 @@
   no_log: true
   tags: [life]
 
-- name: Give Radicale the owner's login
-  # Reason: bcrypt salts every hash, so only rewrite when the secret changes
-  ansible.builtin.command:
-    argv: [htpasswd, -iBc, "{{ life.dir }}/radicale/users", "{{ matrix.owner }}"]
-    stdin: "{{ lookup('env', 'LIFE_OWNER_PASSWORD') }}"
-  when: owner_rotated
+# Reason: htpasswd -c rebuilds the file, so both logins are rewritten together whenever either secret changes;
+# the stamp holds both fingerprints so a run with unchanged secrets leaves the bcrypt hashes alone
+- name: Read the Radicale logins' last applied fingerprint
+  ansible.builtin.slurp:
+    src: "{{ life.dir }}/radicale/users.stamp"
+  register: users_stamp
+  failed_when: false
+  tags: [life]
+
+- name: Write Radicale's logins for the owner and the agent
+  vars:
+    fingerprint: "{{ (lookup('env', 'LIFE_OWNER_PASSWORD') ~ ':' ~ lookup('env', 'LIFE_AGENT_PASSWORD')) | hash('sha256') }}"
+  when: (users_stamp.content | default('') | b64decode) != fingerprint
   no_log: true
   tags: [life]
+  block:
+    - name: Give Radicale the owner's login
+      ansible.builtin.command:
+        argv: [htpasswd, -iBc, "{{ life.dir }}/radicale/users", "{{ matrix.owner }}"]
+        stdin: "{{ lookup('env', 'LIFE_OWNER_PASSWORD') }}"
+
+    - name: Give Radicale the agent's login
+      ansible.builtin.command:
+        argv: [htpasswd, -iB, "{{ life.dir }}/radicale/users", "{{ life.radicale.agent }}"]
+        stdin: "{{ lookup('env', 'LIFE_AGENT_PASSWORD') }}"
+
+    - name: Record the applied logins
+      ansible.builtin.copy:
+        content: "{{ fingerprint }}"
+        dest: "{{ life.dir }}/radicale/users.stamp"
+        mode: "0600"
 
 - name: Let only Radicale read its logins
   ansible.builtin.file:
@@ -72,6 +97,47 @@
     project_name: life
     wait: true
     wait_timeout: 300
+  tags: [life]
+
+- name: Apply Radicale config changes before using it
+  ansible.builtin.meta: flush_handlers
+  tags: [life]
+
+- name: Look for the owner's calendar
+  ansible.builtin.uri:
+    url: "{{ owner_calendar }}"
+    method: PROPFIND
+    headers: { Depth: "0" }
+    status_code: [207, 404]
+    url_username: "{{ matrix.owner }}"
+    url_password: "{{ lookup('env', 'LIFE_OWNER_PASSWORD') }}"
+    force_basic_auth: true
+  vars:
+    owner_calendar: "http://127.0.0.1:{{ life.radicale.port }}/{{ matrix.owner }}/{{ life.radicale.calendar }}/"
+  register: calendar
+  # Reason: Radicale can take a moment to accept requests after a restart
+  until: calendar.status in [207, 404]
+  retries: 10
+  delay: 2
+  no_log: true
+  tags: [life]
+
+- name: Create the owner's calendar
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ life.radicale.port }}/{{ matrix.owner }}/{{ life.radicale.calendar }}/"
+    method: MKCOL
+    headers: { Content-Type: application/xml }
+    body: >-
+      <?xml version="1.0"?><D:mkcol xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav"><D:set><D:prop>
+      <D:resourcetype><D:collection/><C:calendar/></D:resourcetype>
+      <D:displayname>{{ life.radicale.calendar | capitalize }}</D:displayname></D:prop></D:set></D:mkcol>
+    status_code: 201
+    url_username: "{{ matrix.owner }}"
+    url_password: "{{ lookup('env', 'LIFE_OWNER_PASSWORD') }}"
+    force_basic_auth: true
+  when: calendar.status == 404
+  changed_when: true
+  no_log: true
   tags: [life]
 
 - name: Wait until Paperless serves its login page
