@@ -31,7 +31,9 @@ openclaw:
     deepseek: npm:@openclaw/deepseek-provider@2026.12.4
     voice-call: npm:@openclaw/voice-call@2026.12.4
   phone:                            # the OTIUM number (TWILIO_* secrets), answered by the voice-call plugin
-    agent: assistant
+    agent: assistant                # places errands; its voice speaks on every call
+    # Reason: missed calls forward here, so strangers reach an agent with every tool denied, never the assistant
+    frontdesk: frontdesk
     # Reason: on a call every second of silence counts; flash writes a spoken line in ~0.9 s vs ~1.8 s for the chat model
     model: deepseek/deepseek-flash
     port: 3334                      # loopback webhook + media stream; Caddy fronts it on openclaw.<domain>/voice/

@@ -41,8 +41,14 @@
         "tools": { "exec": { "host": "node", "node": "{{ openclaw.laptop_node }}" } }
 {%- endif %}
 
-      }{{ "," if not loop.last }}
+      },
 {% endfor %}
+{# Reason: deny always wins in tool policy, so a caller has nothing to talk the front desk into #}
+      "{{ openclaw.phone.frontdesk }}": {
+        "workspace": "~/.openclaw/workspace-{{ openclaw.phone.frontdesk }}",
+        "identity": { "name": "Janus" },
+        "tools": { "deny": ["*"] }
+      }
     }
   },
   "secrets": {
@@ -87,13 +93,13 @@
   "plugins": {
     "entries": {
       "matrix": { "enabled": true },
-{# Reason: calls hear through the local WhisperLiveKit fork, which speaks Deepgram's /listen and ignores the key;
+{# Reason: calls hear through the local WhisperLiveKit, which speaks Deepgram's /listen and ignores the key;
    the provider refuses to start without one #}
       "voice-call": {
         "enabled": true,
         "config": {
           "provider": "twilio",
-          "agentId": "{{ openclaw.phone.agent }}",
+          "agentId": "{{ openclaw.phone.frontdesk }}",
           "responseModel": "{{ openclaw.phone.model }}",
           "fromNumber": "{{ lookup('env', 'TWILIO_PHONE_NUMBER') }}",
           "toNumber": "{{ openclaw.phone.owner }}",
@@ -104,10 +110,11 @@
           "serve": { "port": {{ openclaw.phone.port }}, "path": "/voice/webhook" },
           "publicUrl": "https://openclaw.{{ domain }}/voice/webhook",
           "webhookSecurity": { "allowedHosts": ["openclaw.{{ domain }}"], "trustedProxyIPs": ["127.0.0.1"] },
-          "inboundPolicy": "allowlist",
-          "allowFrom": ["{{ openclaw.phone.owner }}"],
+          "inboundPolicy": "open",
+          "inboundGreeting": "Hi, this is Janus, an AI assistant answering this line. Who's calling, and what's it about?",
           "outbound": { "defaultMode": "conversation" },
-          "reports": { "enabled": true },
+{# Reason: inbound reports land in the assistant's chat with the owner, so screened calls show up where the owner reads #}
+          "reports": { "enabled": true, "inboundSessionKey": "agent:{{ openclaw.phone.agent }}:matrix:channel:@{{ matrix.owner }}:{{ domain }}" },
           "streaming": {
             "enabled": true,
             "provider": "deepgram",
