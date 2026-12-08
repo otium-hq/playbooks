@@ -119,7 +119,7 @@ life:
     port: 5232                      # loopback; Caddy fronts it as radicale.<domain>
 pay:                                # OTIUM Pay's card server: issues cards, checks taps (test keys until an issuer fills the key slot)
   repo: https://gitlab.com/otium-hq/pay-server.git
-  version: 1c20c405c4356de77d80cc531263a6566c8aec00
+  version: 3297fec9df8cc859a89f92bbf938890af9c463d4
   dir: /srv/pay
   port: 8020                        # loopback; Caddy fronts it as pay.<domain>
 acquire:
