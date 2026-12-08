@@ -26,7 +26,7 @@ services:
       TTS_MODELS: {{ speech.tts_model }}
       TTS_VOICES: {{ speech.voice }}
   calls:
-    # Reason: our fork accepts the 8 kHz mu-law that phone carriers stream
+    # Reason: WhisperLiveKit accepts the 8 kHz mu-law that phone carriers stream
     build:
       context: ./whisperlivekit
       args: { EXTRAS: cu129 }

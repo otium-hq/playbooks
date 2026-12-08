@@ -32,6 +32,8 @@ openclaw:
     voice-call: npm:@openclaw/voice-call@2026.12.4
   phone:                            # the OTIUM number (TWILIO_* secrets), answered by the voice-call plugin
     agent: assistant
+    # Reason: on a call every second of silence counts; flash writes a spoken line in ~0.9 s vs ~1.8 s for the chat model
+    model: deepseek/deepseek-flash
     port: 3334                      # loopback webhook + media stream; Caddy fronts it on openclaw.<domain>/voice/
     # Reason: the owner's number is personal, so it lives in the local config outside git
     owner: "{{ (lookup('file', '~/.config/otium/cfg.local.yml') | from_yaml).phone.owner }}"
@@ -145,8 +147,8 @@ speech:
   tts_model: speaches-ai/Kokoro-82M-v1.0-ONNX
   voice: af_heart
   calls:                            # phone-call hearing: WhisperLiveKit fork, Deepgram-style streaming API
-    repo: https://gitlab.com/otium-hq/whisperlivekit.git
-    version: c29f99526f12d1a60deda96dc1c689b38027bc3f
+    repo: https://github.com/QuentinFuxa/WhisperLiveKit.git
+    version: 690b8c2f8fa7b9bac14182da638cb6c610b5cae6
     port: 8006                      # loopback; OpenClaw's voice-call plugin dials ws://127.0.0.1:8006/v1/listen
     gpu: 0
     model: large-v3-turbo

@@ -79,6 +79,7 @@
         "config": {
           "provider": "twilio",
           "agentId": "{{ openclaw.phone.agent }}",
+          "responseModel": "{{ openclaw.phone.model }}",
           "fromNumber": "{{ lookup('env', 'TWILIO_PHONE_NUMBER') }}",
           "toNumber": "{{ openclaw.phone.owner }}",
           "twilio": {
