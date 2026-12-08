@@ -117,6 +117,11 @@ life:
   radicale:
     image: "ghcr.io/kozea/radicale:3.9.3@sha256:93f3677e53cab716562b33fa377457ffc994f684ef7df3764ec391bc51b42797"
     port: 5232                      # loopback; Caddy fronts it as radicale.<domain>
+pay:                                # OTIUM Pay's card server: issues cards, checks taps (test keys until an issuer fills the key slot)
+  repo: https://gitlab.com/otium-hq/pay-server.git
+  version: 1c20c405c4356de77d80cc531263a6566c8aec00
+  dir: /srv/pay
+  port: 8020                        # loopback; Caddy fronts it as pay.<domain>
 acquire:
   dir: /srv/acquire
   apps:                             # app -> loopback port; Caddy fronts each as <app>.<domain>

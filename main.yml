@@ -41,6 +41,7 @@
     - media
     - acquire
     - life
+    - pay
 
 - name: Mini
   hosts: mini
