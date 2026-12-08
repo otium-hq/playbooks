@@ -64,11 +64,12 @@
         "apiKey": { "source": "file", "provider": "agentkeys", "id": "/calendar" },
         "env": {
           "CALDAV_URL": "http://127.0.0.1:{{ life.radicale.port }}/{{ matrix.owner }}/{{ life.radicale.calendar }}/",
-          "CALDAV_USER": "{{ life.radicale.agent }}"
+          "CALDAV_USER": "{{ life.radicale.agent }}",
+          "CALENDAR_TZ": "{{ timezone }}"
         }
       },
 {# Reason: the gateway is on the host network, so assistant reaches each media app's loopback port without Caddy's login #}
-{% for app in openclaw.skills.assistant %}
+{% for app in openclaw.skills.assistant if app in acquire.apps %}
       "{{ app }}": {
         "apiKey": { "source": "file", "provider": "agentkeys", "id": "/{{ app }}" },
         "env": { "{{ app | upper }}_URL": "http://127.0.0.1:{{ acquire.apps[app].port }}" }
