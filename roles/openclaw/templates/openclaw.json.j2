@@ -60,11 +60,18 @@
         "apiKey": { "source": "file", "provider": "agentkeys", "id": "/openWearables" },
         "env": { "OPEN_WEARABLES_URL": "https://wearables.{{ domain }}" }
       },
+      "paperless": {
+        "apiKey": { "source": "file", "provider": "agentkeys", "id": "/life" },
+        "env": {
+          "PAPERLESS_URL": "http://127.0.0.1:{{ life.paperless.port }}",
+          "PAPERLESS_USER": "{{ life.agent }}"
+        }
+      },
       "calendar": {
-        "apiKey": { "source": "file", "provider": "agentkeys", "id": "/calendar" },
+        "apiKey": { "source": "file", "provider": "agentkeys", "id": "/life" },
         "env": {
           "CALDAV_URL": "http://127.0.0.1:{{ life.radicale.port }}/{{ matrix.owner }}/{{ life.radicale.calendar }}/",
-          "CALDAV_USER": "{{ life.radicale.agent }}",
+          "CALDAV_USER": "{{ life.agent }}",
           "CALENDAR_TZ": "{{ timezone }}"
         }
       },
@@ -100,6 +107,7 @@
           "inboundPolicy": "allowlist",
           "allowFrom": ["{{ openclaw.phone.owner }}"],
           "outbound": { "defaultMode": "conversation" },
+          "reports": { "enabled": true },
           "streaming": {
             "enabled": true,
             "provider": "deepgram",

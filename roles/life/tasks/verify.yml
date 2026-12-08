@@ -39,6 +39,10 @@
       url_username: "{{ matrix.owner }}"
       url_password: "{{ lookup('env', 'LIFE_OWNER_PASSWORD') }}"
       force_basic_auth: true
+    agent_auth: &agent
+      url_username: "{{ life.agent }}"
+      url_password: "{{ lookup('env', 'LIFE_AGENT_PASSWORD') }}"
+      force_basic_auth: true
   block:
     - name: Upload the check PDF
       ansible.builtin.uri:
@@ -76,6 +80,26 @@
           - task.json.results[0].status == 'success'
           - "'otium life check' in doc.json.content"
         quiet: true
+
+    # Reason: the agent works the owner's documents through its own login, without delete or admin rights
+    - name: The agent reads the owner's document
+      ansible.builtin.uri:
+        url: "{{ api }}/documents/{{ task.json.results[0].related_document_ids[0] }}/"
+        <<: *agent
+      register: agent_doc
+      failed_when: "'otium life check' not in agent_doc.json.content | default('')"
+      no_log: true
+
+    - name: The agent can't delete it or reach the user list
+      ansible.builtin.uri:
+        url: "{{ api }}/{{ item.path }}"
+        method: "{{ item.method }}"
+        status_code: 403
+        <<: *agent
+      loop:
+        - { path: "documents/{{ task.json.results[0].related_document_ids[0] }}/", method: DELETE }
+        - { path: users/, method: GET }
+      no_log: true
   always:
     # Reason: a filed copy would make the next run's upload a rejected duplicate
     - name: Delete the check document
@@ -147,17 +171,17 @@
       ansible.builtin.uri:
         url: "{{ cal }}check.ics"
         status_code: 200
-        url_username: "{{ life.radicale.agent }}"
+        url_username: "{{ life.agent }}"
         url_password: "{{ lookup('env', 'LIFE_AGENT_PASSWORD') }}"
         force_basic_auth: true
       no_log: true
 
     - name: The agent can't create calendars of its own beside the owner's
       ansible.builtin.uri:
-        url: "http://127.0.0.1:{{ life.radicale.port }}/{{ life.radicale.agent }}/stray/"
+        url: "http://127.0.0.1:{{ life.radicale.port }}/{{ life.agent }}/stray/"
         method: MKCOL
         status_code: 403
-        url_username: "{{ life.radicale.agent }}"
+        url_username: "{{ life.agent }}"
         url_password: "{{ lookup('env', 'LIFE_AGENT_PASSWORD') }}"
         force_basic_auth: true
       no_log: true

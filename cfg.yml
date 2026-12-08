@@ -110,6 +110,7 @@ media:
 life:
   dir: /srv/life
   uid: 2001                         # paperless and radicale both run as this user and own their dirs
+  agent: assistant                  # the agent's own login in both apps; it reaches only the owner's documents and calendars
   paperless:
     image: "ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9"
     postgres_image: postgres:18.7
@@ -119,7 +120,6 @@ life:
   radicale:
     image: "ghcr.io/kozea/radicale:3.9.3@sha256:93f3677e53cab716562b33fa377457ffc994f684ef7df3764ec391bc51b42797"
     port: 5232                      # loopback; Caddy fronts it as radicale.<domain>
-    agent: assistant                # the agent's own login; it may read and write only the owner's calendars
     calendar: personal              # the owner's calendar the agent books into
 pay:                                # OTIUM Pay's card server: issues cards, checks taps (test keys until an issuer fills the key slot)
   repo: https://gitlab.com/otium-hq/pay-server.git
