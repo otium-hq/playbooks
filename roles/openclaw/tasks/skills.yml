@@ -46,7 +46,7 @@
 
 - name: Assistant finds the owner's event with its calendar skill
   vars:
-    event: "http://127.0.0.1:{{ life.radicale.port }}/{{ matrix.owner }}/{{ life.radicale.calendar }}/otium-skill-check.ics"
+    calendar_event_url: "http://127.0.0.1:{{ life.radicale.port }}/{{ matrix.owner }}/{{ life.radicale.calendar }}/otium-skill-check.ics"
     auth: &calauth
       url_username: "{{ matrix.owner }}"
       url_password: "{{ lookup('env', 'LIFE_OWNER_PASSWORD') }}"
@@ -54,7 +54,7 @@
   block:
     - name: Put a check event in the owner's calendar
       ansible.builtin.uri:
-        url: "{{ event }}"
+        url: "{{ calendar_event_url }}"
         method: PUT
         headers: { Content-Type: text/calendar }
         body: "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//OTIUM//playbooks//EN\r\nBEGIN:VEVENT\r\nUID:otium-skill-check\r\nDTSTAMP:20300101T000000Z\r\nDTSTART:20300102T170000Z\r\nDTEND:20300102T180000Z\r\nSUMMARY:Otter grooming\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
@@ -73,7 +73,7 @@
   always:
     - name: Remove the check event
       ansible.builtin.uri:
-        url: "{{ event }}"
+        url: "{{ calendar_event_url }}"
         method: DELETE
         status_code: [200, 204, 404]
         <<: *calauth

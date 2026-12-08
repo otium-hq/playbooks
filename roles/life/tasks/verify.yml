@@ -157,8 +157,8 @@
         url: "{{ cal }}check.ics"
         return_content: true
         <<: *rauth
-      register: event
-      failed_when: "'UID:otium-life-check' not in event.content"
+      register: check_event
+      failed_when: "'UID:otium-life-check' not in check_event.content"
       no_log: true
 
     - name: Strangers can't read the calendar
