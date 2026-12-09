@@ -1,0 +1,31 @@
+# HA's Matter integration has one setup step: the server's websocket URL.
+- name: Find Home Assistant's Matter integration
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8123/api/config/config_entries/entry?domain=matter
+    headers: &ha_auth
+      Authorization: "Bearer {{ lookup('env', 'HOME_ASSISTANT_TOKEN') }}"
+  register: matter_existing
+
+- name: Add the Matter integration
+  when: matter_existing.json | length == 0
+  block:
+    - name: Start the Matter setup flow
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8123/api/config/config_entries/flow
+        method: POST
+        headers: *ha_auth
+        body_format: json
+        body: { handler: matter, show_advanced_options: false }
+      register: matter_flow
+
+    # Reason: the server listens on 127.0.0.1 only, and "localhost" may resolve to ::1
+    - name: Point it at the Matter server
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8123/api/config/config_entries/flow/{{ matter_flow.json.flow_id }}"
+        method: POST
+        headers: *ha_auth
+        body_format: json
+        body: { url: "ws://127.0.0.1:{{ home_assistant.matter_port }}/ws" }
+      register: matter_created
+      failed_when: matter_created.json.type != 'create_entry'
+      changed_when: true

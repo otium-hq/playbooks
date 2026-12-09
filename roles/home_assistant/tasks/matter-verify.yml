@@ -1,0 +1,11 @@
+# Matter: HA's integration is loaded, which means it reached the Matter server over its websocket.
+- name: Home Assistant's Matter integration is loaded
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8123/api/config/config_entries/entry?domain=matter
+    headers:
+      Authorization: "Bearer {{ lookup('env', 'HOME_ASSISTANT_TOKEN') }}"
+  register: matter_entries
+  until: matter_entries.json | selectattr('state', 'equalto', 'loaded') | list | length == 1
+  retries: 12
+  delay: 5
+  tags: [home_assistant]

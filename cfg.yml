@@ -101,6 +101,9 @@ legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate 
 home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0
   dir: /srv/home-assistant
+  # Matter controller (matter.js, the successor to the python server); Matic joins through it
+  matter_image: ghcr.io/matter-js/matterjs-server:1.6.1@sha256:5591f9f65926ca4b13b34cfd9c9888cb9d9ee9f147fe0b04c8e025cbeeee0eb7
+  matter_port: 5580
 media:
   dir: /srv/media
   data: /srv/media/data             # one tree for downloads and library, so imports are hardlinks

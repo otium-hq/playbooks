@@ -25,6 +25,25 @@
     creates: "{{ home_assistant.dir }}/config"
   tags: [home_assistant]
 
+# Reason: the Matter image runs as node (uid 1000)
+- name: Create the Matter data dir
+  ansible.builtin.file:
+    path: "{{ home_assistant.dir }}/matter"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    mode: "0700"
+  tags: [home_assistant]
+
+# Reason: sleepy Matter devices report every few minutes; Docker's conntrack would drop them after 30-120 s
+- name: Keep Matter's UDP flows open through conntrack
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "3700"
+    sysctl_file: /etc/sysctl.d/99-matter.conf
+  loop: [net.netfilter.nf_conntrack_udp_timeout, net.netfilter.nf_conntrack_udp_timeout_stream]
+  tags: [home_assistant]
+
 - name: Write the compose project
   ansible.builtin.template:
     src: compose.yml.j2
@@ -75,4 +94,12 @@
   delay: 5
   delegate_to: localhost
   become: false
+  tags: [home_assistant]
+
+- name: Connect Home Assistant to the Matter server
+  ansible.builtin.import_tasks: matter.yml
+  tags: [home_assistant]
+
+- name: Check Matter
+  ansible.builtin.import_tasks: matter-verify.yml
   tags: [home_assistant]
