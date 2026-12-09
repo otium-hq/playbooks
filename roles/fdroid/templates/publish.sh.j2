@@ -1,0 +1,9 @@
+#!/bin/sh
+# Managed by playbooks/roles/fdroid. Moves APKs dropped by CI into the repo and re-signs the index.
+set -eu
+cd {{ fdroid.dir }}
+for apk in inbox/*.apk; do
+  [ -e "$apk" ] || continue
+  mv "$apk" repo/
+done
+fdroid update --create-metadata

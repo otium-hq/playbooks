@@ -51,3 +51,6 @@
   loop: [config.yml, keystore.p12, repo/../keystore.p12]
   delegate_to: localhost
   become: false
+
+- name: CI can publish through the inbox
+  ansible.builtin.import_tasks: publish-check.yml

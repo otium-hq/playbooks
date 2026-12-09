@@ -1,8 +1,4 @@
 - name: Rebuild the F-Droid index
-  ansible.builtin.command: fdroid update --create-metadata
-  args:
-    chdir: "{{ fdroid.dir }}"
-  environment:
-    FDROID_KEYSTORE_PASS: "{{ lookup('env', 'FDROID_KEYSTORE_PASS') }}"
-    FDROID_KEY_PASS: "{{ lookup('env', 'FDROID_KEY_PASS') }}"
-  become_user: admin
+  ansible.builtin.systemd_service:
+    name: fdroid-publish.service
+    state: started
