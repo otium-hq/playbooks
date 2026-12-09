@@ -1,6 +1,8 @@
 - name: Install fdroidserver
   ansible.builtin.apt:
-    name: fdroidserver
+    name: "{{ fdroid.packages }}"
+    update_cache: true
+    cache_valid_time: 3600
   tags: [fdroid]
 
 # Reason: admin owns the repo so CI jobs running as admin can publish to it
@@ -11,7 +13,7 @@
     owner: admin
     group: admin
     mode: "0755"
-  loop: ["{{ fdroid.dir }}", "{{ fdroid.dir }}/repo"]
+  loop: ["{{ fdroid.dir }}", "{{ fdroid.dir }}/repo", "{{ fdroid.dir }}/rejected"]
   tags: [fdroid]
 
 - name: Copy the signing key phones already trust
