@@ -17,3 +17,8 @@
   register: tts_overrides
   changed_when: false
   failed_when: tts_overrides.stdout | trim != 'false'
+
+# Reason: embedded voice runs only see the workspace, so without USER.md the assistant doesn't know the owner
+- name: The assistant's workspace on the gateway has USER.md
+  ansible.builtin.command: docker exec openclaw-gateway-1 test -s /home/node/.openclaw/workspace-assistant/USER.md
+  changed_when: false
