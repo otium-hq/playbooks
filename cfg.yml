@@ -136,8 +136,8 @@ life:
     port: 5232                      # loopback; Caddy fronts it as radicale.<domain>
     calendar: personal              # the owner's calendar the agent books into
 pay:                                # OTIUM Pay's card server: issues cards, checks taps (test keys until an issuer fills the key slot)
-  repo: https://gitlab.com/otium-hq/pay-server.git
-  version: 3297fec9df8cc859a89f92bbf938890af9c463d4
+  # Reason: pay-server's CI builds and publishes it; the tower only pulls
+  image: registry.gitlab.com/otium-hq/pay-server:f33b6f3@sha256:7ff6012a7ba3a11dba2f61973a5dfe199d5335c01d1f896c6187549796abb3af
   dir: /srv/pay
   port: 8020                        # loopback; Caddy fronts it as pay.<domain>
 acquire:

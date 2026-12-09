@@ -1,8 +1,7 @@
 # Managed by playbooks/roles/pay.
 services:
   server:
-    build: ./pay-server
-    image: pay-server:{{ pay.version[:12] }}
+    image: {{ pay.image }}
     restart: unless-stopped
     env_file: pay.env
     environment: { ENV: beta }

@@ -6,14 +6,6 @@
   loop: ["", data]
   tags: [pay]
 
-- name: Check out the pinned card server
-  ansible.builtin.git:
-    repo: "{{ pay.repo }}"
-    version: "{{ pay.version }}"
-    dest: "{{ pay.dir }}/pay-server"
-    depth: 1
-  tags: [pay]
-
 - name: Write the compose project and its secrets
   ansible.builtin.template:
     src: "{{ item }}.j2"
@@ -23,27 +15,11 @@
   no_log: true
   tags: [pay]
 
-- name: Look for the pinned image
-  ansible.builtin.command: docker image inspect pay-server:{{ pay.version[:12] }}
-  register: pay_image
-  changed_when: false
-  failed_when: false
-  tags: [pay]
-
-# Reason: a container compose creates in the same "up" that built its image gets a config hash the next
-# "up" disagrees with, so it's recreated once; building first keeps "up" a no-op on reruns
-- name: Build the pinned image
-  ansible.builtin.command: docker compose -f compose.yml -p pay build
-  args: { chdir: "{{ pay.dir }}" }
-  when: pay_image.rc != 0
-  tags: [pay]
-
 - name: Start the card server
   community.docker.docker_compose_v2:
     project_src: "{{ pay.dir }}"
     files: [compose.yml]
     project_name: pay
-    build: never
     wait: true
     wait_timeout: 300
   tags: [pay]
