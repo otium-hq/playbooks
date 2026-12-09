@@ -49,3 +49,38 @@
       - listeners.stdout_lines | map('int') | difference(public_ports + public_listeners_kept) | list == []
     fail_msg: "listening publicly beyond {{ public_ports + public_listeners_kept }}: {{ listeners.stdout_lines | map('int') | difference(public_ports + public_listeners_kept) | list }}"
   tags: [tower]
+
+- name: Ship the MSS clamp rules
+  ansible.builtin.copy:
+    src: mss-clamp.nft
+    dest: /etc/mss-clamp.nft
+    mode: "0644"
+  register: mss_rules
+  tags: [tower]
+
+- name: Ship the MSS clamp unit
+  ansible.builtin.copy:
+    src: mss-clamp.service
+    dest: /etc/systemd/system/mss-clamp.service
+    mode: "0644"
+  register: mss_unit
+  tags: [tower]
+
+- name: Load the MSS clamp at boot and now
+  ansible.builtin.systemd_service:
+    name: mss-clamp
+    enabled: true
+    state: "{{ 'restarted' if mss_rules.changed or mss_unit.changed else 'started' }}"
+    daemon_reload: "{{ mss_unit.changed }}"
+  tags: [tower]
+
+# Reason: Azure Front Door sends full-size segments, so NuGet is the canary for the tunnel's MTU
+- name: A container reaches NuGet through the tunnel
+  ansible.builtin.command: >-
+    docker run --rm {{ probe_image }} -sS -o /dev/null -w '%{http_code}' --max-time 15
+    https://api.nuget.org/v3/index.json
+  register: nuget
+  changed_when: false
+  check_mode: false
+  failed_when: nuget.stdout != '200'
+  tags: [tower]
