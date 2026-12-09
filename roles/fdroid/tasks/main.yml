@@ -1,0 +1,56 @@
+- name: Install fdroidserver
+  ansible.builtin.apt:
+    name: fdroidserver
+  tags: [fdroid]
+
+# Reason: admin owns the repo so CI jobs running as admin can publish to it
+- name: Create the repo dirs
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: admin
+    group: admin
+    mode: "0755"
+  loop: ["{{ fdroid.dir }}", "{{ fdroid.dir }}/repo"]
+  tags: [fdroid]
+
+- name: Copy the signing key phones already trust
+  ansible.builtin.copy:
+    src: "{{ fdroid.old_dir }}/keystore.p12"
+    dest: "{{ fdroid.dir }}/keystore.p12"
+    remote_src: true
+    force: false
+    owner: admin
+    group: admin
+    mode: "0600"
+  notify: Rebuild the F-Droid index
+  tags: [fdroid]
+
+- name: Write the repo config
+  ansible.builtin.template:
+    src: config.yml.j2
+    dest: "{{ fdroid.dir }}/config.yml"
+    owner: admin
+    group: admin
+    mode: "0600"
+  notify: Rebuild the F-Droid index
+  tags: [fdroid]
+
+- name: Serve the repo through Caddy
+  ansible.builtin.include_role:
+    name: caddy
+    tasks_from: site
+    apply:
+      tags: [fdroid]
+  vars:
+    site: fdroid
+    site_src: "{{ playbook_dir }}/roles/fdroid/templates/fdroid.caddy.j2"
+  tags: [fdroid]
+
+- name: Build the index before checking it
+  ansible.builtin.meta: flush_handlers
+  tags: [fdroid]
+
+- name: Check the F-Droid repo
+  ansible.builtin.import_tasks: verify.yml
+  tags: [fdroid]

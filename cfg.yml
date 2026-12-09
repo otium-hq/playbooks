@@ -110,6 +110,12 @@ media:
     jellyfin: { image: "lscr.io/linuxserver/jellyfin:12.4ubu2604-ls62@sha256:9f26191bf81291cc4b5daf8459813b28bbeec8f3ded052d0c17cba892b261f6d", port: 8096, health: /health }
     navidrome: { image: "deluan/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4", port: 4533, health: /ping }
     audiobookshelf: { image: "ghcr.io/advplyr/audiobookshelf:2.38.0@sha256:60064c23f32fd9099fd39e82c5132c51701d1221135bbca04cd099b589e1edc3", port: 13378, health: /healthcheck }
+fdroid:                             # OTIUM's own apps and the ones the agents build; FOSS apps come from f-droid.org
+  dir: /srv/fdroid
+  name: OTIUM
+  key_alias: arketyped              # the signing key phones already trust (FDROID_* secrets)
+  # Reason: the template projects keep publishing to this old repo, so OTIUM only copies its key
+  old_dir: /home/admin/fdroid
 life:
   dir: /srv/life
   uid: 2001                         # paperless and radicale both run as this user and own their dirs
