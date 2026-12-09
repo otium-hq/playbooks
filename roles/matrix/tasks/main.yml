@@ -126,6 +126,26 @@
   no_log: true
   tags: [matrix]
 
+- name: Read each agent's display name
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ matrix.port }}/_matrix/client/v3/profile/{{ ('@' ~ item.key ~ ':' ~ domain) | urlencode }}/displayname"
+    status_code: [200, 404]
+  loop: "{{ openclaw.names | dict2items | selectattr('key', 'in', openclaw.agents) }}"
+  loop_control: { label: "{{ item.key }}" }
+  register: display_names
+  tags: [matrix]
+
+- name: Give each agent its name
+  ansible.builtin.include_tasks:
+    file: name.yml
+    apply: { tags: [matrix] }
+  vars:
+    agent: "{{ shown.item }}"
+  loop: "{{ display_names.results }}"
+  loop_control: { loop_var: shown, label: "{{ shown.item.key }}" }
+  when: shown.json.displayname | default('') != shown.item.value
+  tags: [matrix]
+
 - name: Download Element Web
   ansible.builtin.get_url:
     url: "https://github.com/element-hq/element-web/releases/download/{{ matrix.element_version }}/element-{{ matrix.element_version }}.tar.gz"

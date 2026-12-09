@@ -52,3 +52,12 @@
   loop: "{{ [matrix.owner] + openclaw.agents + matrix.bots }}"
   loop_control:
     loop_var: account
+
+- name: Each agent shows its name in Matrix
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ matrix.port }}/_matrix/client/v3/profile/{{ ('@' ~ item.key ~ ':' ~ domain) | urlencode }}/displayname"
+  loop: "{{ openclaw.names | dict2items | selectattr('key', 'in', openclaw.agents) }}"
+  loop_control: { label: "{{ item.key }}" }
+  register: shown
+  failed_when: shown.json.displayname | default('') != item.value
+  tags: [matrix]

@@ -34,6 +34,7 @@
 {% for id in openclaw.agents %}
       "{{ id }}": {
         "workspace": "~/.openclaw/workspace-{{ id }}",
+        "identity": { "name": "{{ openclaw.names[id] }}" },
         "tts": { "providers": { "openai": { "speakerVoice": "{{ openclaw.voices[id] }}" } } }
 {%- if id == 'assistant' %},
         "subagents": { "allowAgents": {{ openclaw.agents | reject('equalto', 'assistant') | list | to_json }} }
@@ -46,7 +47,7 @@
 {# Reason: deny always wins in tool policy, so a caller has nothing to talk the front desk into #}
       "{{ openclaw.phone.frontdesk }}": {
         "workspace": "~/.openclaw/workspace-{{ openclaw.phone.frontdesk }}",
-        "identity": { "name": "Janus" },
+        "identity": { "name": "{{ openclaw.names[openclaw.phone.frontdesk] }}" },
         "tools": { "deny": ["*"] }
       }
     }
@@ -111,7 +112,7 @@
           "publicUrl": "https://openclaw.{{ domain }}/voice/webhook",
           "webhookSecurity": { "allowedHosts": ["openclaw.{{ domain }}"], "trustedProxyIPs": ["127.0.0.1"] },
           "inboundPolicy": "open",
-          "inboundGreeting": "Hi, this is Janus, an AI assistant answering this line. Who's calling, and what's it about?",
+          "inboundGreeting": "Hi, this is {{ openclaw.names[openclaw.phone.frontdesk] }}, an AI assistant answering this line. Who's calling, and what's it about?",
           "outbound": { "defaultMode": "conversation" },
 {# Reason: inbound reports land in the assistant's chat with the owner, so screened calls show up where the owner reads #}
           "reports": { "enabled": true, "inboundSessionKey": "agent:{{ openclaw.phone.agent }}:matrix:channel:@{{ matrix.owner }}:{{ domain }}" },
