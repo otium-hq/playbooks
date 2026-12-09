@@ -9,15 +9,3 @@ services:
       - ./config:/config
     environment:
       TZ: "{{ timezone }}"
-  matter:
-    image: {{ home_assistant.matter_image }}
-    restart: unless-stopped
-    read_only: true
-    # Reason: Matter finds devices with IPv6 link-local multicast, so it must share the host's network
-    network_mode: host
-    volumes:
-      - ./matter:/data
-    environment:
-      # Reason: only Home Assistant talks to it, so the websocket stays on loopback
-      LISTEN_ADDRESS: 127.0.0.1
-      PORT: "{{ home_assistant.matter_port }}"
