@@ -113,16 +113,6 @@ media:
     jellyfin: { image: "lscr.io/linuxserver/jellyfin:12.4ubu2604-ls62@sha256:9f26191bf81291cc4b5daf8459813b28bbeec8f3ded052d0c17cba892b261f6d", port: 8096, health: /health }
     navidrome: { image: "deluan/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4", port: 4533, health: /ping }
     audiobookshelf: { image: "ghcr.io/advplyr/audiobookshelf:2.38.0@sha256:60064c23f32fd9099fd39e82c5132c51701d1221135bbca04cd099b589e1edc3", port: 13378, health: /healthcheck }
-rom:                                # OTIUM OS: Lineage + microG, built on the tower
-  dir: /srv/rom
-  # microG's own builder: it adds microG, signs builds and makes OTA packages
-  image: lineageos4microg/docker-lineage-cicd@sha256:6ea16521f4a4a98ebd84291a182243eed744c3138b352f4139d96ceb6c0ee5e8
-  branch: lineage-24.0
-  target: sdk_phone_x86_64          # the emulator image; phone targets come with the phone
-  variant: eng                      # adb root and debugging on, for development
-  # Reason: Lineage 21+ wants 64 GB and the tower has ~32 GB free beside the services, so the build is capped
-  memory: 28g
-  jobs: 12
 fdroid:                             # OTIUM's own apps and the ones the agents build; FOSS apps come from f-droid.org
   dir: /srv/fdroid
   # Reason: older androguard can't parse current AAPT2 resources ("res1 must be zero")
