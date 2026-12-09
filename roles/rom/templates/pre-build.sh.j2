@@ -1,0 +1,6 @@
+#!/bin/bash
+# Managed by playbooks/roles/rom. Runs after breakfast; builds the image the SDK emulator runs.
+set -euo pipefail
+# Reason: mka is a shell function the builder doesn't export, so call soong directly with breakfast's env
+"$ANDROID_BUILD_TOP/build/soong/soong_ui.bash" --make-mode -j{{ rom.jobs }} emu_img_zip
+cp "$OUT/sdk-repo-linux-system-images.zip" /srv/zips/{{ rom.target }}.zip

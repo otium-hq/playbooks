@@ -43,6 +43,7 @@
     - life
     - pay
     - fdroid
+    - rom
 
 - name: Mini
   hosts: mini
