@@ -18,7 +18,7 @@
 
     - name: The served index lists the check APK
       ansible.builtin.uri:
-        url: "https://fdroid.{{ domain }}/repo/index-v2.json"
+        url: "https://{{ fdroid.host }}/repo/index-v2.json"
         return_content: true
       register: published
       until: fdroid.check_apk.id in published.json.packages
@@ -46,7 +46,7 @@
 
 - name: The served index no longer lists the check APK
   ansible.builtin.uri:
-    url: "https://fdroid.{{ domain }}/repo/index-v2.json"
+    url: "https://{{ fdroid.host }}/repo/index-v2.json"
     return_content: true
   register: cleaned
   failed_when: fdroid.check_apk.id in cleaned.json.packages

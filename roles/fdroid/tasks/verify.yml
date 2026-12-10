@@ -1,7 +1,7 @@
 # The repo answers over HTTPS under its own name, signed with the owner's key, and exposes nothing but repo/.
 - name: The repo index names itself and its address
   ansible.builtin.uri:
-    url: "https://fdroid.{{ domain }}/repo/index-v2.json"
+    url: "https://{{ fdroid.host }}/repo/index-v2.json"
     return_content: true
   register: fdroid_index
   # Reason: a new site's first request waits for Caddy to fetch its certificate
@@ -10,13 +10,22 @@
   delay: 5
   failed_when: >-
     fdroid_index.json.repo.name['en-US'] != fdroid.name
-    or fdroid_index.json.repo.address != 'https://fdroid.' ~ domain ~ '/repo'
+    or fdroid_index.json.repo.address != 'https://' ~ fdroid.host ~ '/repo'
+  delegate_to: localhost
+  become: false
+
+- name: The old name serves the same repo
+  ansible.builtin.uri:
+    url: "https://fdroid.{{ domain }}/repo/index-v2.json"
+    return_content: true
+  register: fdroid_old_index
+  failed_when: fdroid_old_index.json.repo.timestamp != fdroid_index.json.repo.timestamp
   delegate_to: localhost
   become: false
 
 - name: Fetch the signed entry point
   ansible.builtin.get_url:
-    url: "https://fdroid.{{ domain }}/repo/entry.jar"
+    url: "https://{{ fdroid.host }}/repo/entry.jar"
     dest: /tmp/fdroid-entry.jar
     mode: "0644"
     force: true
@@ -46,7 +55,7 @@
 # Reason: the config and keystore sit beside repo/, so only repo/ may be served
 - name: The key and config aren't served
   ansible.builtin.uri:
-    url: "https://fdroid.{{ domain }}/{{ item }}"
+    url: "https://{{ fdroid.host }}/{{ item }}"
     status_code: 404
   loop: [config.yml, keystore.p12, repo/../keystore.p12]
   delegate_to: localhost
