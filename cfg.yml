@@ -137,6 +137,10 @@ life:
     image: "ghcr.io/kozea/radicale:3.9.3@sha256:93f3677e53cab716562b33fa377457ffc994f684ef7df3764ec391bc51b42797"
     port: 5232                      # loopback; Caddy fronts it as radicale.<domain>
     calendar: personal              # the owner's calendar the agent books into
+ntfy:                               # push server: UnifiedPush for the phone, Matrix push gateway for Element X
+  image: binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+  dir: /srv/ntfy
+  port: 2586                        # loopback; Caddy fronts it as ntfy.<domain>
 pay:                                # OTIUM Pay's card server: issues cards, checks taps (test keys until an issuer fills the key slot)
   # Reason: pay-server's CI builds and publishes it; the tower only pulls
   image: registry.gitlab.com/otium-hq/pay-server:f33b6f3@sha256:7ff6012a7ba3a11dba2f61973a5dfe199d5335c01d1f896c6187549796abb3af

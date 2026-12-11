@@ -42,6 +42,7 @@
     - acquire
     - life
     - pay
+    - ntfy
     - fdroid
 
 - name: Mini
