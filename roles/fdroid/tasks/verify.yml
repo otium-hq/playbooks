@@ -14,15 +14,6 @@
   delegate_to: localhost
   become: false
 
-- name: The old name serves the same repo
-  ansible.builtin.uri:
-    url: "https://fdroid.{{ domain }}/repo/index-v2.json"
-    return_content: true
-  register: fdroid_old_index
-  failed_when: fdroid_old_index.json.repo.timestamp != fdroid_index.json.repo.timestamp
-  delegate_to: localhost
-  become: false
-
 - name: Fetch the signed entry point
   ansible.builtin.get_url:
     url: "https://{{ fdroid.host }}/repo/entry.jar"

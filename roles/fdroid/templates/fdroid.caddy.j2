@@ -1,5 +1,5 @@
 # Managed by playbooks/roles/fdroid.
-{{ fdroid.host }}, fdroid.{{ domain }} {
+{{ fdroid.host }} {
     # Reason: the key and config live beside repo/, so nothing else is served
     handle /repo/* {
         root * {{ fdroid.dir }}
