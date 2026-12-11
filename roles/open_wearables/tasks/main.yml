@@ -92,9 +92,9 @@
 - name: The API answers through Caddy
   ansible.builtin.uri:
     url: "https://wearables.{{ domain }}/openapi.json"
-  register: api
+  register: wearables_api
   # Reason: a new site waits a few seconds for its certificate, and a restarting upstream 502s
-  until: api.status not in [-1, 502]
+  until: wearables_api.status not in [-1, 502]
   retries: 12
   delay: 5
   delegate_to: localhost
