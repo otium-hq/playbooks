@@ -16,12 +16,26 @@
       run_once: true
       tags: [always]
 
+    # Reason: sample.instance.yml lists every value a home must set, so a new home fails here, not mid-run
+    - name: This home's instance.yml sets every value the sample lists
+      ansible.builtin.assert:
+        that: missing | length == 0
+        fail_msg: "instance.yml is missing: {{ missing | join(', ') }}. Copy sample.instance.yml to ~/.config/otium/instance.yml and symlink it here."
+        quiet: true
+      vars:
+        required: "{{ (lookup('file', 'sample.instance.yml') | from_yaml).keys() | list }}"
+        instance: "{{ lookup('file', 'instance.yml', errors='ignore') | default('{}', true) | from_yaml }}"
+        missing: "{{ required | difference(instance.keys() | list) }}"
+      run_once: true
+      tags: [always]
+
 - name: Router
   hosts: router
   # Reason: OpenWrt has no python, so the role speaks raw shell and skips fact gathering
   gather_facts: false
   vars_files:
     - cfg.yml
+    - instance.yml
   roles:
     - router
 
@@ -30,6 +44,7 @@
   become: true
   vars_files:
     - cfg.yml
+    - instance.yml
   roles:
     - tower
     - home_assistant
@@ -50,12 +65,14 @@
   become: true
   vars_files:
     - cfg.yml
+    - instance.yml
 
 - name: AI
   hosts: ai
   become: true
   vars_files:
     - cfg.yml
+    - instance.yml
   roles:
     - openclaw
     - comfyui

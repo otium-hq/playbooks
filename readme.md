@@ -10,7 +10,7 @@ Ansible for the two OTIUM servers: the tower runs the home, media and life servi
 ## Diagrams
 
 ```plantuml
-rectangle "tower.juno.casa" as tower #line.dashed {
+rectangle "tower.<domain>" as tower #line.dashed {
     rectangle caddy
     rectangle home_assistant
     rectangle music_assistant
@@ -24,7 +24,7 @@ rectangle "tower.juno.casa" as tower #line.dashed {
     collections life
 }
 
-rectangle "mini.juno.casa" as mini #line.dashed {
+rectangle "mini.<domain>" as mini #line.dashed {
     person ollama
     rectangle openclaw_gateway
     rectangle comfyui

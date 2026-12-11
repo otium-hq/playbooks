@@ -1,6 +1,6 @@
 # Managed by playbooks/roles/tower.
 [Unit]
-Description=Clamp TCP MSS on traffic leaving wg0
+Description=Clamp TCP MSS on traffic leaving the tunnel
 Before=docker.service
 
 [Service]

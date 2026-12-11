@@ -1,16 +1,12 @@
-# Pinned versions and settings for every role. Secrets come from the environment (see template-secrets.env).
-domain: juno.casa
-timezone: America/Chicago
+# Pinned versions and settings for every role. A home's own values come from instance.yml
+# (see sample.instance.yml); secrets come from the environment (see template-secrets.env).
 ddns:
-  hosts: []                   # records kept on the house's public IPv4; empty while DNS points at the tower's tunnel IP
+  hosts: "{{ ddns_hosts }}"
   minutes: 5                  # cron interval
-  nameserver: dns1.registrar-servers.com
-public_ports: [8922, 80, 443]       # the only ports the tower answers on its public address
+  nameserver: "{{ ddns_nameserver }}"
+public_ports: "{{ [ssh_port, 80, 443] }}"   # the only ports the tower answers on its public address
 public_listeners_kept: [18555]      # HA go2rtc WebRTC; kept as is
 closed_ports: [5432, 6379, 9000, 3000, 9090, 8666, 8123]
-retired_compose: [grafana, prometheus, fdroid-nginx]   # stacks under ~/docker that must stay down
-retired_services: [minio]
-nameservers: [8.8.8.8, 8.8.4.4]     # tower resolv.conf, same as its DHCP lease
 swap: { file: /swapfile, size_gb: 32, swappiness: 10 }   # headroom for the ROM build; low swappiness keeps services in RAM
 probe_image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c   # egress checks from a container
 openclaw:
@@ -99,7 +95,6 @@ matrix:
       port: 29317
   # Reason: the owner's name is personal, so it lives in the local config outside git
   owner: "{{ (lookup('file', '~/.config/otium/cfg.local.yml') | from_yaml).matrix.owner }}"
-legacy_compose_root: /home/admin/docker   # hand-built stacks the roles migrate from, then delete
 home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0
   dir: /srv/home-assistant

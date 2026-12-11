@@ -5,6 +5,7 @@ stages:
 check:
   stage: check
   script:
+    - cp sample.instance.yml instance.yml
     - ansible-playbook -i sample.inventory.ini --syntax-check main.yml
 
 mirror:

@@ -51,8 +51,8 @@
   tags: [tower]
 
 - name: Ship the MSS clamp rules
-  ansible.builtin.copy:
-    src: mss-clamp.nft
+  ansible.builtin.template:
+    src: mss-clamp.nft.j2
     dest: /etc/mss-clamp.nft
     mode: "0644"
   register: mss_rules
