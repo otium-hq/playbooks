@@ -58,7 +58,6 @@
     - life
     - pay
     - ntfy
-    - fdroid
 
 - name: Mini
   hosts: mini
