@@ -2,14 +2,8 @@
 - name: Write the {{ site }} routes
   ansible.builtin.template:
     src: "{{ site_src }}"
-    dest: /etc/caddy/{{ site }}.caddy
+    dest: /etc/caddy/sites/{{ site }}.caddy
     mode: "0644"
-  notify: Reload caddy
-
-- name: Import the {{ site }} routes
-  ansible.builtin.lineinfile:
-    path: /etc/caddy/Caddyfile
-    line: import /etc/caddy/{{ site }}.caddy
   notify: Reload caddy
 
 - name: Validate the Caddyfile

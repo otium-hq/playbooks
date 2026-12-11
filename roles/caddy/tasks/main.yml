@@ -1,3 +1,19 @@
+- name: Create the sites dir
+  ansible.builtin.file:
+    path: /etc/caddy/sites
+    state: directory
+    mode: "0755"
+
+# Reason: each role, and platform after it, drops its site file into sites/; no file names a site
+- name: Import every site file
+  ansible.builtin.copy:
+    dest: /etc/caddy/Caddyfile
+    content: |
+      # Managed by playbooks/roles/caddy. Sites live in /etc/caddy/sites/, one file each.
+      import /etc/caddy/sites/*.caddy
+    mode: "0644"
+  notify: Reload caddy
+
 - name: Caddy is running
   ansible.builtin.systemd_service:
     name: caddy

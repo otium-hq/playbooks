@@ -15,14 +15,6 @@
   no_log: true
   tags: [openclaw]
 
-- name: Drop the old IP-allowlisted Ollama listener
-  ansible.builtin.replace:
-    path: /etc/caddy/Caddyfile
-    regexp: '(?ms)^# Ollama reverse proxy.*?^:11434 \{.*?^\}\n\n?'
-    replace: ""
-  notify: Reload caddy
-  tags: [openclaw]
-
 - name: Route the gateway and Ollama
   ansible.builtin.include_role:
     name: caddy
