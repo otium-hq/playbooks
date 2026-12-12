@@ -27,8 +27,12 @@
       "skipBootstrap": true,
       "model": { "primary": "{{ openclaw.cloud_model }}", "fallbacks": ["ollama/{{ openclaw.model }}"] },
       "mediaModels": { "image": { "primary": "comfy/workflow" } },
-{# Reason: this map is also the allowlist for model overrides, so the fallback must be listed #}
-      "models": { "ollama/{{ openclaw.model }}": { "params": { "thinking": "{{ openclaw.thinking }}" } } }
+{# Reason: this map is also the allowlist for model overrides, so every configured model must be listed #}
+      "models": {
+        "{{ openclaw.cloud_model }}": {},
+        "{{ openclaw.phone.model }}": {},
+        "ollama/{{ openclaw.model }}": { "params": { "thinking": "{{ openclaw.thinking }}" } }
+      }
     },
     "entries": {
 {% for id in openclaw.agents %}

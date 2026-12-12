@@ -60,3 +60,18 @@
   register: mcp_probe
   changed_when: false
   failed_when: mcp_probe.rc != 0 or (mcp_probe.stdout | from_json).servers[item.key].tools | default(0) == 0
+
+# Reason: agents.defaults.models doubles as the allowlist for model overrides, so a session asking for any
+# configured model by name must find it there
+- name: Read the models sessions may ask for
+  ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js config get agents.defaults.models --json
+  register: allowed_models
+  changed_when: false
+
+- name: Every configured model is allowed
+  ansible.builtin.assert:
+    that: >-
+      [openclaw.cloud_model, 'ollama/' ~ openclaw.model, openclaw.phone.model]
+      | difference(allowed_models.stdout | from_json | list) | length == 0
+    fail_msg: "allowed: {{ allowed_models.stdout | from_json | list }}"
+    quiet: true
