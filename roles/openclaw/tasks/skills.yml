@@ -39,3 +39,25 @@
     - { agent: "{{ openclaw.phone.frontdesk }}", status: [403, 404] }
   loop_control: { label: "{{ item.agent }}" }
   no_log: true
+
+# Reason: agents reach nodes only through exec with a node host, which the node's own exec policy gates;
+# the node tools and node inference bypass that, and no agent uses them
+- name: Read the tools every agent is denied
+  ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js config get tools.deny --json
+  register: tools_deny
+  changed_when: false
+  failed_when: false
+
+- name: No agent can use the node tools or node inference
+  ansible.builtin.assert:
+    that: "['group:nodes', 'node_inference'] | difference(tools_deny.stdout | from_json if tools_deny.rc == 0 else []) | length == 0"
+    fail_msg: "tools.deny: {{ tools_deny.stdout }}"
+    quiet: true
+
+- name: The laptop node still answers commands through the gateway
+  ansible.builtin.command:
+    argv: [docker, exec, openclaw-gateway-1, node, dist/index.js, nodes, invoke, --node, "{{ openclaw.laptop_node }}",
+           --command, system.which, --params, '{"bins": ["true"]}', --json]
+  register: laptop_which
+  changed_when: false
+  failed_when: (laptop_which.stdout | from_json).payload.bins.true | default('') == ''
