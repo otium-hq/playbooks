@@ -74,6 +74,40 @@
     daemon_reload: "{{ mss_unit.changed }}"
   tags: [tower]
 
+- name: Create the tunnel's drop-in dir
+  ansible.builtin.file:
+    path: /etc/systemd/system/wg-quick@{{ tunnel_interface }}.service.d
+    state: directory
+    mode: "0755"
+  tags: [tower]
+
+- name: Let containers past wg-quick's spoofing guard whenever the tunnel comes up
+  ansible.builtin.template:
+    src: wg-quick-bridges.conf.j2
+    dest: /etc/systemd/system/wg-quick@{{ tunnel_interface }}.service.d/bridges.conf
+    mode: "0644"
+  register: wg_bridges
+  tags: [tower]
+
+- name: Reload systemd for the tunnel drop-in
+  ansible.builtin.systemd_service: { daemon_reload: true }
+  when: wg_bridges.changed
+  tags: [tower]
+
+- name: Read wg-quick's guard chain
+  ansible.builtin.command: nft list chain ip wg-quick-{{ tunnel_interface }} preraw
+  register: wg_preraw
+  changed_when: false
+  check_mode: false
+  tags: [tower]
+
+# Reason: restarting the tunnel would cut every public connection, ssh included, so the running chain gets the same rules
+- name: Let containers past the guard now
+  ansible.builtin.command: nft insert rule ip wg-quick-{{ tunnel_interface }} preraw iifname "{{ item }}" accept
+  loop: ["br-*", docker0]
+  when: ('iifname "' ~ item ~ '" accept') not in wg_preraw.stdout
+  tags: [tower]
+
 # Reason: Azure Front Door sends full-size segments, so NuGet is the canary for the tunnel's MTU
 - name: A container reaches NuGet through the tunnel
   ansible.builtin.command: >-
