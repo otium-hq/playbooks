@@ -39,3 +39,24 @@
     - { agent: "{{ openclaw.phone.frontdesk }}", status: [403, 404] }
   loop_control: { label: "{{ item.agent }}" }
   no_log: true
+
+# Reason: agents look up current library docs through remote MCP servers. Probing needs the state dir to
+# itself, so it runs in a throwaway container of the gateway's image with only that server configured
+- name: The gateway has each remote MCP server
+  ansible.builtin.command: docker exec openclaw-gateway-1 node dist/index.js config get mcp.servers --json
+  register: mcp_servers
+  changed_when: false
+  failed_when: (mcp_servers.stdout | from_json).keys() | list | sort != openclaw.mcp.keys() | list | sort
+
+- name: Each remote MCP server answers with its tools
+  vars:
+    server: { url: "{{ item.value }}", transport: streamable-http }
+  ansible.builtin.command:
+    argv: [docker, run, --rm, -e, OPENCLAW_STATE_DIR=/tmp/probe, --entrypoint, sh, "{{ openclaw.image }}", -c,
+           'node dist/index.js mcp set "$0" "$1" >/dev/null && node dist/index.js mcp probe "$0" --json',
+           "{{ item.key }}", "{{ server | to_json }}"]
+  loop: "{{ openclaw.mcp | dict2items }}"
+  loop_control: { label: "{{ item.key }}" }
+  register: mcp_probe
+  changed_when: false
+  failed_when: mcp_probe.rc != 0 or (mcp_probe.stdout | from_json).servers[item.key].tools | default(0) == 0

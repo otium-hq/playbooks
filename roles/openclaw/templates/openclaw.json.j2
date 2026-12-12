@@ -52,6 +52,13 @@
       }
     }
   },
+  "mcp": {
+    "servers": {
+{% for name, url in openclaw.mcp.items() %}
+      "{{ name }}": { "url": "{{ url }}", "transport": "streamable-http" }{{ "," if not loop.last }}
+{% endfor %}
+    }
+  },
   "secrets": {
     "providers": {
       "agentkeys": { "source": "file", "path": "~/.openclaw/secrets.json", "mode": "json" }
