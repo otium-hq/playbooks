@@ -183,8 +183,6 @@
     }
   },
   "tools": {
-{# Reason: no agent uses the node tools or node inference, and both reach nodes past the node's exec policy #}
-    "deny": ["group:nodes", "node_inference"],
     "exec": { "mode": "full" },
     "media": {
       "audio": { "enabled": true },
