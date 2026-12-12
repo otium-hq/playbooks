@@ -47,6 +47,7 @@
     - instance.yml
   roles:
     - tower
+    - otium
     - home_assistant
     - speech
     - garage

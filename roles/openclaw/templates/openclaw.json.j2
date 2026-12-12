@@ -38,7 +38,7 @@
 {% for id in openclaw.agents %}
       "{{ id }}": {
         "workspace": "~/.openclaw/workspace-{{ id }}",
-        "identity": { "name": "{{ openclaw.names[id] }}" },
+        "identity": { "name": "{{ openclaw.names[id] }}", "emoji": "{{ openclaw.emojis[id] }}", "avatar": "https://assets.{{ domain }}/avatars/light/{{ id }}.svg" },
         "tts": { "providers": { "openai": { "speakerVoice": "{{ openclaw.voices[id] }}" } } }
 {%- if id == 'assistant' %},
         "subagents": { "allowAgents": {{ openclaw.agents | reject('equalto', 'assistant') | list | to_json }} }
@@ -51,7 +51,7 @@
 {# Reason: deny always wins in tool policy, so a caller has nothing to talk the front desk into #}
       "{{ openclaw.phone.frontdesk }}": {
         "workspace": "~/.openclaw/workspace-{{ openclaw.phone.frontdesk }}",
-        "identity": { "name": "{{ openclaw.names[openclaw.phone.frontdesk] }}" },
+        "identity": { "name": "{{ openclaw.names[openclaw.phone.frontdesk] }}", "emoji": "{{ openclaw.emojis[openclaw.phone.frontdesk] }}", "avatar": "https://assets.{{ domain }}/avatars/light/{{ openclaw.phone.frontdesk }}.svg" },
         "tools": { "deny": ["*"] }
       }
     }

@@ -61,3 +61,13 @@
   register: shown
   failed_when: shown.json.displayname | default('') != item.value
   tags: [matrix]
+
+
+- name: Each agent shows its avatar in Matrix
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ matrix.port }}/_matrix/client/v3/profile/{{ ('@' ~ item ~ ':' ~ domain) | urlencode }}/avatar_url"
+  loop: "{{ openclaw.agents }}"
+  loop_control: { label: "{{ item }}" }
+  register: avatar_shown
+  failed_when: avatar_shown.json.avatar_url | default('') is not match('^mxc://')
+  tags: [matrix]

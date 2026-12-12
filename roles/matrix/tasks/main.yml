@@ -146,6 +146,17 @@
   when: shown.json.displayname | default('') != shown.item.value
   tags: [matrix]
 
+
+- name: Give each agent its avatar
+  ansible.builtin.include_tasks:
+    file: avatar.yml
+    apply: { tags: [matrix] }
+  vars:
+    agent: "{{ shown.item }}"
+  loop: "{{ display_names.results }}"
+  loop_control: { loop_var: shown, label: "{{ shown.item.key }}" }
+  tags: [matrix]
+
 - name: Download Element Web
   ansible.builtin.get_url:
     url: "https://github.com/element-hq/element-web/releases/download/{{ matrix.element_version }}/element-{{ matrix.element_version }}.tar.gz"
