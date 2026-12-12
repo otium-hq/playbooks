@@ -1,4 +1,14 @@
 # Rasterizes the agent's brand SVG to a 512px PNG on the controller and points its Matrix profile at the mxc.
+# Reason: Synapse mxc IDs aren't content-addressed, so re-uploading churns media; only set the avatar when none exists.
+- name: "{{ agent.key }} reads its current avatar"
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ matrix.port }}/_matrix/client/v3/profile/{{ ('@' ~ agent.key ~ ':' ~ domain) | urlencode }}/avatar_url"
+    status_code: [200, 404]
+  register: avatar_current
+  changed_when: false
+  no_log: true
+  tags: [matrix]
+
 - name: Create the avatar raster dir
   ansible.builtin.file:
     path: /tmp/otium-avatars
@@ -6,6 +16,7 @@
     mode: "0755"
   delegate_to: localhost
   become: false
+  when: avatar_current.json.avatar_url | default('') == ''
   tags: [matrix]
 
 - name: "{{ agent.key }} rasterizes its avatar to a 512px PNG"
@@ -22,6 +33,7 @@
   delegate_to: localhost
   become: false
   changed_when: false
+  when: avatar_current.json.avatar_url | default('') == ''
   tags: [matrix]
 
 - name: "{{ agent.key }} signs in to set its avatar"
@@ -36,6 +48,7 @@
       initial_device_display_name: playbook-avatar
   register: avatar_login
   no_log: true
+  when: avatar_current.json.avatar_url | default('') == ''
   tags: [matrix]
 
 - name: "{{ agent.key }} uploads its avatar"
@@ -49,15 +62,7 @@
   register: avatar_upload
   changed_when: false
   no_log: true
-  tags: [matrix]
-
-- name: "{{ agent.key }} reads its current avatar"
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ matrix.port }}/_matrix/client/v3/profile/{{ ('@' ~ agent.key ~ ':' ~ domain) | urlencode }}/avatar_url"
-    status_code: [200, 404]
-  register: avatar_current
-  changed_when: false
-  no_log: true
+  when: avatar_current.json.avatar_url | default('') == ''
   tags: [matrix]
 
 - name: "{{ agent.key }} takes its avatar"
@@ -69,7 +74,7 @@
     headers: { Authorization: "Bearer {{ avatar_login.json.access_token }}" }
   changed_when: true
   no_log: true
-  when: avatar_current.json.avatar_url | default('') != avatar_upload.json.content_uri
+  when: avatar_current.json.avatar_url | default('') == ''
   tags: [matrix]
 
 - name: "{{ agent.key }} signs out"
@@ -78,4 +83,5 @@
     method: POST
     headers: { Authorization: "Bearer {{ avatar_login.json.access_token }}" }
   no_log: true
+  when: avatar_current.json.avatar_url | default('') == ''
   tags: [matrix]
