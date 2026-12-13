@@ -20,7 +20,7 @@
       "deepseek": {
         "apiKey": { "source": "file", "provider": "agentkeys", "id": "/deepseek" },
 {# Reason: cap the runtime context so long sessions compact sooner instead of resending ~200k tokens each turn #}
-        "models": [{ "id": "deepseek-flash", "contextTokens": {{ openclaw.context_tokens }} }]
+        "models": [{ "id": "deepseek-flash", "name": "DeepSeek Flash", "contextTokens": {{ openclaw.context_tokens }} }]
       }
     }
   },
