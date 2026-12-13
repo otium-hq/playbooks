@@ -15,6 +15,7 @@ openclaw:
   model: gemma4:26b                 # local fallback: vision + tools, fits both GPUs, ~48 tok/s
   thinking: "off"                   # fallback favours speed; this model answers cleanly with thinking off
   cloud_model: deepseek/deepseek-flash   # primary for every agent (cheap + fast); the local model above is the fallback
+  context_tokens: 96000              # effective runtime context cap per session; compacts sooner to cut per-request tokens
   agents: [assistant, mind, body, engineer]   # assistant is the front door and system agent
   deepseek_alert: { usd: 1, cron: "0 9 * * *" }   # assistant DMs the owner when the balance is below usd
   names: { assistant: Mercury, body: Atlas, mind: Minerva, engineer: Vulcan, frontdesk: Janus }   # what each agent is called in chat and on calls
