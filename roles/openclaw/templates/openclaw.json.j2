@@ -30,7 +30,6 @@
 {# Reason: this map is also the allowlist for model overrides, so every configured model must be listed #}
       "models": {
         "{{ openclaw.cloud_model }}": {},
-        "{{ openclaw.phone.model }}": {},
         "ollama/{{ openclaw.model }}": { "params": { "thinking": "{{ openclaw.thinking }}" } }
       }
     },
