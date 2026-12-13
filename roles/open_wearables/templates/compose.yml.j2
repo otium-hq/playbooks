@@ -1,4 +1,4 @@
-# Managed by playbooks/roles/open_wearables. From the upstream Docker deployment guide.
+# Managed by playbooks/roles/open_wearables. From the upstream Docker deployment guide, trimmed.
 services:
   db:
     image: {{ open_wearables.postgres_image }}
@@ -14,11 +14,12 @@ services:
 
   redis:
     image: {{ open_wearables.redis_image }}
-    command: [redis-server, --appendonly, "yes"]
+    command: ["sh", "-c", 'redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}"']
+    env_file: ow.env
     volumes:
       - redis-data:/data
     healthcheck:
-      test: redis-cli ping
+      test: [CMD-SHELL, 'redis-cli -a "$${REDIS_PASSWORD}" ping']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -44,25 +45,9 @@ services:
     image: {{ open_wearables.backend_image }}
     command: scripts/start/worker.sh
     env_file: ow.env
-    stop_grace_period: 120s
-    depends_on:
-      app: { condition: service_healthy }
-    restart: unless-stopped
-
-  celery-beat:
-    image: {{ open_wearables.backend_image }}
-    command: scripts/start/beat.sh
-    env_file: ow.env
-    depends_on:
-      app: { condition: service_healthy }
-    restart: unless-stopped
-
-  frontend:
-    image: {{ open_wearables.frontend_image }}
     environment:
-      VITE_API_URL: https://wearables.{{ domain }}
-      API_URL: http://app:8000
-    ports: ["127.0.0.1:{{ open_wearables.portal_port }}:3000"]
+      WORKER_ROLES: io,cpu
+    stop_grace_period: 120s
     depends_on:
       app: { condition: service_healthy }
     restart: unless-stopped

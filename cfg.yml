@@ -58,12 +58,10 @@ wger:
   powersync_port: 8003              # loopback; served under wger.<domain>/ps/
 open_wearables:
   backend_image: themomentum/open-wearables-backend:0.11.0
-  frontend_image: themomentum/open-wearables-frontend:0.11.0
   postgres_image: postgres:18.7
   redis_image: redis:8.12.0-alpine
   dir: /srv/open-wearables
-  port: 8004                        # API, loopback; Caddy serves it under wearables.<domain>/api/
-  portal_port: 8005                 # developer portal, loopback
+  port: 8004                        # API, loopback; Caddy fronts it as wearables.<domain>
   admin_email: "admin@{{ domain }}"
 garage:
   version: v2.6.0

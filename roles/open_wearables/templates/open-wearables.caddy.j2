@@ -1,13 +1,5 @@
-# Managed by playbooks/roles/open_wearables. One host: the API under /api/, the portal for the rest.
+# Managed by playbooks/roles/open_wearables. The API only; the portal is deferred.
 wearables.{{ domain }} {
 	encode
-
-	@api path /api/* /docs /docs/* /openapi.json
-	handle @api {
-		reverse_proxy 127.0.0.1:{{ open_wearables.port }}
-	}
-
-	handle {
-		reverse_proxy 127.0.0.1:{{ open_wearables.portal_port }}
-	}
+	reverse_proxy 127.0.0.1:{{ open_wearables.port }}
 }
