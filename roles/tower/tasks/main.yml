@@ -118,3 +118,18 @@
   check_mode: false
   failed_when: nuget.stdout != '200'
   tags: [tower]
+
+# Reason: ADR §11 — maintenance goes through the playbook, not SSH
+- name: Prune unused Docker images past the retention window
+  ansible.builtin.command:
+    argv: [docker, image, prune, -af, --filter, "until={{ docker_prune.images_until }}"]
+  register: docker_images_pruned
+  changed_when: "(docker_images_pruned.stdout | trim) != 'Total reclaimed space: 0B'"
+  tags: [tower]
+
+- name: Prune Docker build cache past the retention window
+  ansible.builtin.command:
+    argv: [docker, builder, prune, -af, --filter, "until={{ docker_prune.cache_until }}"]
+  register: docker_cache_pruned
+  changed_when: "(docker_cache_pruned.stdout | trim | split(':') | last | trim) != '0B'"
+  tags: [tower]

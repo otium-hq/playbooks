@@ -7,6 +7,9 @@ ddns:
 public_ports: "{{ [ssh_port, 80, 443] }}"   # the only ports the tower answers on its public address
 public_listeners_kept: [18555]      # HA go2rtc WebRTC; kept as is
 closed_ports: [5432, 6379, 9000, 3000, 9090, 8666, 8123]
+docker_prune:
+  images_until: 168h           # unused images stay a week so a rollback still has its old tag
+  cache_until: 24h              # build cache is disposable; a day covers repeat builds
 probe_image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c   # egress checks from a container
 openclaw:
   image: openclaw/openclaw:2026.12.4
