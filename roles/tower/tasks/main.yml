@@ -133,3 +133,9 @@
   register: docker_cache_pruned
   changed_when: "(docker_cache_pruned.stdout | trim | split(':') | last | trim) != '0B'"
   tags: [tower]
+
+- name: Configure Tailscale
+  ansible.builtin.include_tasks:
+    file: tailscale.yml
+    apply: { tags: [tower] }
+  tags: [tower]

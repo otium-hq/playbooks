@@ -5,12 +5,16 @@ ddns:
   minutes: 5                  # cron interval
   nameserver: "{{ ddns_nameserver }}"
 public_ports: "{{ [ssh_port, 80, 443] }}"   # the only ports the tower answers on its public address
-public_listeners_kept: [18555]      # HA go2rtc WebRTC; kept as is
+public_listeners_kept: [18555, 6054]  # HA go2rtc WebRTC; HA ESPHome device-initiated API (Noise-encrypted)
 closed_ports: [5432, 6379, 9000, 3000, 9090, 8666, 8123]
 docker_prune:
   images_until: 168h           # unused images stay a week so a rollback still has its old tag
   cache_until: 24h              # build cache is disposable; a day covers repeat builds
 probe_image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c   # egress checks from a container
+tailscale:
+  version: 1.106.4              # tower apt pin; matches the router feed's 1.106.4
+  router_version: 1.106.4-r2    # apk pins the OpenWrt package revision too
+  routes: 10.0.0.0/24           # the house LAN the router advertises to the tailnet
 openclaw:
   image: openclaw/openclaw:2026.12.4
   mcp: { context7: "https://mcp.context7.com/mcp" }   # remote MCP servers every agent gets; no key needed
