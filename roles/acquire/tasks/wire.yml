@@ -174,6 +174,6 @@
     status_code: [200, 202]
   loop: "{{ lidarr_metadata.json | selectattr('implementation', 'equalto', 'XbmcMetadata') | list }}"
   # Reason: only album art; the other exports would litter the library with nfo files
-  when: not item.enable or item.fields | selectattr('name', 'equalto', 'albumImages') | map(attribute='value') | first | default(false) | not
+  when: not item.enable or (item.fields | selectattr('name', 'equalto', 'albumImages') | map(attribute='value') | first | default(false)) != true
   changed_when: true
   no_log: true
