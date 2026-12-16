@@ -41,13 +41,33 @@
     method: POST
     headers: { Authorization: 'MediaBrowser Token="{{ jf_login.json.AccessToken }}"' }
     body_format: json
-    body: { LibraryOptions: {} }
+    body: { LibraryOptions: { EnableRealtimeMonitor: true } }
     status_code: 204
   loop:
     - { name: Movies, type: movies, dir: movies }
     - { name: TV, type: tvshows, dir: tv }
   loop_control: { label: "{{ item.name }}" }
   when: item.name not in libs.results[0].json | map(attribute='Name')
+  notify: Restart Jellyfin
+  changed_when: true
+  no_log: true
+  tags: [media]
+
+# Reason: inotify picks up each finished import as it lands, so no scan waits on the 12 hour fallback
+- name: Jellyfin watches each library for new media
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ media.apps.jellyfin.port }}/Library/VirtualFolders/LibraryOptions"
+    method: POST
+    headers: { Authorization: 'MediaBrowser Token="{{ jf_login.json.AccessToken }}"' }
+    body_format: json
+    body:
+      Id: "{{ item.ItemId }}"
+      LibraryOptions: "{{ item.LibraryOptions | combine({'EnableRealtimeMonitor': true}) }}"
+    status_code: 204
+  loop: "{{ libs.results[0].json }}"
+  loop_control: { label: "{{ item.Name }}" }
+  when: not item.LibraryOptions.EnableRealtimeMonitor
+  notify: Restart Jellyfin
   changed_when: true
   no_log: true
   tags: [media]

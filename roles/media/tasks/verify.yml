@@ -53,6 +53,21 @@
     apply: { tags: [media] }
   tags: [media]
 
+- name: Read Jellyfin's libraries after wiring them
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ media.apps.jellyfin.port }}/Library/VirtualFolders"
+    headers: { Authorization: 'MediaBrowser Token="{{ jf_login.json.AccessToken }}"' }
+  register: jf_libraries
+  no_log: true
+  tags: [media]
+
+- name: Jellyfin watches every library in real time
+  ansible.builtin.assert:
+    that:
+      - jf_libraries.json | map(attribute='LibraryOptions.EnableRealtimeMonitor') | select('equalto', false) | list | length == 0
+    quiet: true
+  tags: [media]
+
 - name: Jellyfin shows movies and TV, Audiobookshelf audiobooks and books
   ansible.builtin.assert:
     that:
