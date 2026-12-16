@@ -154,3 +154,26 @@
     {{ (acquire.apps | dict2items | selectattr('value.library', 'defined') | map(attribute='key') | list + ['lazylibrarian'])
        | reject('in', prowlarr_apps.json | map(attribute='name') | map('lower') | list) | list }}
   no_log: true
+- name: Read Lidarr's metadata consumers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.lidarr.port }}/api/{{ acquire.apps.lidarr.api }}/metadata"
+    headers: { X-Api-Key: "{{ lookup('env', 'LIDARR_API_KEY') }}" }
+  register: lidarr_metadata
+  no_log: true
+
+- name: Lidarr writes album art beside its tracks
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.lidarr.port }}/api/{{ acquire.apps.lidarr.api }}/metadata/{{ item.id }}"
+    method: PUT
+    headers: { X-Api-Key: "{{ lookup('env', 'LIDARR_API_KEY') }}" }
+    body_format: json
+    body: >-
+      {{ item | combine({'enable': true,
+         'fields': (item.fields | selectattr('name', 'equalto', 'albumImages') | map('combine', {'value': true}) | list)
+         + (item.fields | rejectattr('name', 'equalto', 'albumImages') | map('combine', {'value': false}) | list)}) }}
+    status_code: [200, 202]
+  loop: "{{ lidarr_metadata.json | selectattr('implementation', 'equalto', 'XbmcMetadata') | list }}"
+  # Reason: only album art; the other exports would litter the library with nfo files
+  when: not item.enable or item.fields | selectattr('name', 'equalto', 'albumImages') | map(attribute='value') | first | default(false) | not
+  changed_when: true
+  no_log: true

@@ -183,3 +183,18 @@
       - bazarr_check.results[3].json.data | selectattr('profileId', 'ne', bazarr_english[0]) | list | length == 0
       - bazarr_check.results[4].json.data | selectattr('profileId', 'ne', bazarr_english[0]) | list | length == 0
   tags: [acquire]
+- name: Read Lidarr's metadata consumers to check its album art export
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.lidarr.port }}/api/{{ acquire.apps.lidarr.api }}/metadata"
+    headers: { X-Api-Key: "{{ lookup('env', 'LIDARR_API_KEY') }}" }
+  register: lidarr_metadata
+  no_log: true
+  tags: [acquire]
+
+- name: Lidarr's Kodi consumer writes album art and nothing else
+  ansible.builtin.assert:
+    that:
+      - lidarr_metadata.json | selectattr('implementation', 'equalto', 'XbmcMetadata') | map(attribute='enable') | list == [true]
+      - lidarr_metadata.json | selectattr('implementation', 'equalto', 'XbmcMetadata') | map(attribute='fields')
+        | flatten | selectattr('value') | map(attribute='name') | list == ['albumImages']
+  tags: [acquire]
