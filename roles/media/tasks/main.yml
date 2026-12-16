@@ -53,6 +53,13 @@
     apply: { tags: [media] }
   tags: [media]
 
+- name: Rotate the owner's password where a player still rejects it
+  ansible.builtin.include_tasks:
+    file: rotate.yml
+    apply: { tags: [media] }
+  when: not ansible_check_mode
+  tags: [media, rotate]
+
 - name: Give Jellyfin and Audiobookshelf their libraries
   ansible.builtin.include_tasks:
     file: libraries.yml
@@ -74,4 +81,4 @@
   ansible.builtin.include_tasks:
     file: verify.yml
     apply: { tags: [media] }
-  tags: [media]
+  tags: [media, rotate]

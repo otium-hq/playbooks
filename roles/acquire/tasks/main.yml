@@ -78,6 +78,13 @@
     apply: { tags: [acquire] }
   tags: [acquire]
 
+- name: Rotate the owner's password where an app still rejects it
+  ansible.builtin.include_tasks:
+    file: rotate.yml
+    apply: { tags: [acquire] }
+  when: not ansible_check_mode
+  tags: [acquire, rotate]
+
 - name: Make Radarr pick releases by size, language and MULTI tracks
   ansible.builtin.include_tasks:
     file: radarr.yml
@@ -133,3 +140,9 @@
     file: verify.yml
     apply: { tags: [acquire] }
   tags: [acquire]
+
+- name: Verify each app accepts the owner's login
+  ansible.builtin.include_tasks:
+    file: verify-login.yml
+    apply: { tags: [acquire] }
+  tags: [acquire, rotate]
