@@ -96,6 +96,14 @@
           "CALENDAR_TZ": "{{ timezone }}"
         }
       },
+      "concerts": {
+        "apiKey": { "source": "file", "provider": "agentkeys", "id": "/life" },
+        "env": {
+          "CALDAV_URL": "http://127.0.0.1:{{ life.radicale.port }}/{{ matrix.owner }}/{{ life.radicale.calendar }}/",
+          "CALDAV_USER": "{{ life.agent }}",
+          "CALENDAR_TZ": "{{ timezone }}"
+        }
+      },
 {# Reason: the gateway is on the host network, so assistant reaches each media app's loopback port without Caddy's login #}
 {% for app in openclaw.skills.assistant if app in acquire.apps %}
       "{{ app }}": {
