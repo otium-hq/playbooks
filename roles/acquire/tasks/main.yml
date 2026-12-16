@@ -78,6 +78,18 @@
     apply: { tags: [acquire] }
   tags: [acquire]
 
+- name: Make Radarr pick releases by size, language and MULTI tracks
+  ansible.builtin.include_tasks:
+    file: radarr.yml
+    apply: { tags: [acquire] }
+  tags: [acquire]
+
+- name: Give Bazarr an English subtitle profile on every movie and series
+  ansible.builtin.include_tasks:
+    file: bazarr.yml
+    apply: { tags: [acquire] }
+  tags: [acquire]
+
 - name: Install the audiobook converter and its check book
   ansible.builtin.copy: "{{ item }}"
   loop:

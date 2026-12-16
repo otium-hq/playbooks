@@ -18,3 +18,13 @@ dir = {{ a.library }}
 [[books]]
 name = books
 dir = books
+[servers]
+[[newsgroup-ninja]]
+displayname = Newsgroup Ninja
+host = news.newsgroup.ninja
+port = 563
+ssl = 1
+connections = 20
+enable = 1
+username = {{ lookup('env', 'NEWSGROUP_NINJA_USERNAME') }}
+password = {{ lookup('env', 'NEWSGROUP_NINJA_PASSWORD') }}

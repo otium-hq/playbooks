@@ -78,6 +78,55 @@
   loop_control: { label: "{{ item.item.0.key }}" }
   no_log: true
 
+- name: Read SABnzbd's usenet servers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.sabnzbd.port }}/api?mode=get_config&section=servers&output=json&apikey={{ lookup('env', 'SABNZBD_API_KEY') }}"
+  register: sab_servers
+  no_log: true
+
+- name: SABnzbd downloads from Newsgroup Ninja
+  ansible.builtin.uri:
+    url: >-
+      http://127.0.0.1:{{ acquire.apps.sabnzbd.port }}/api?{{ {'mode': 'set_config', 'section': 'servers',
+      'keyword': 'newsgroup-ninja', 'output': 'json', 'apikey': lookup('env', 'SABNZBD_API_KEY'),
+      'displayname': 'Newsgroup Ninja', 'host': 'news.newsgroup.ninja', 'port': '563', 'ssl': '1',
+      'connections': '20', 'enable': '1', 'username': lookup('env', 'NEWSGROUP_NINJA_USERNAME'),
+      'password': lookup('env', 'NEWSGROUP_NINJA_PASSWORD')} | urlencode }}
+  when: "'newsgroup-ninja' not in sab_servers.json.config.servers | map(attribute='name') | list"
+  changed_when: true
+  no_log: true
+
+- name: Read Prowlarr's indexers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.prowlarr.port }}/api/v1/indexer"
+    headers: { X-Api-Key: "{{ lookup('env', 'PROWLARR_API_KEY') }}" }
+  register: prowlarr_indexers
+  no_log: true
+
+- name: Prowlarr searches OMGWTFNZBS
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ acquire.apps.prowlarr.port }}/api/v1/indexer"
+    method: POST
+    headers: { X-Api-Key: "{{ lookup('env', 'PROWLARR_API_KEY') }}" }
+    body_format: json
+    body:
+      name: OMGWTFNZBS
+      implementation: Newznab
+      configContract: NewznabSettings
+      protocol: usenet
+      privacy: private
+      enable: true
+      redirect: true
+      priority: 25
+      appProfileId: 1
+      fields:
+        - { name: baseUrl, value: "https://api.omgwtfnzbs.org" }
+        - { name: apiPath, value: "/api" }
+        - { name: apiKey, value: "{{ lookup('env', 'OMGWTFNZBS_API_KEY') }}" }
+    status_code: 201
+  when: "'omgwtfnzbs' not in prowlarr_indexers.json | map(attribute='name') | map('lower') | list"
+  no_log: true
+
 - name: Read Prowlarr's apps
   ansible.builtin.uri:
     url: "http://127.0.0.1:{{ acquire.apps.prowlarr.port }}/api/v1/applications"

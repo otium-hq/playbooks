@@ -151,6 +151,24 @@ acquire:
     image: "registry.gitlab.com/otium-hq/epub-audiobook:0.8.8-dc5d2210@sha256:7b995300518b41d11bb644365cc616f3a5a2c44342d1990d1025ffd3a407e85b"   # our fork: reads in spine order, skips the TOC
     voice: bm_george                # British male; the speech stack keeps its own voice
     minutes: 15                     # cron interval
+  size:                             # Radarr: all real qualities rank equal; smaller releases win
+    profile: Smallest
+    language: Original              # the movie's own audio language; never an English dub
+    multi:                          # releases carrying several audio tracks (original plus others)
+      name: MULTI audio
+      regex: "\\b(MULTI|DUAL)\\b"
+      score: 100                    # breaks a size-tier tie, never outranks a smaller release
+    skip: [Unknown, WORKPRINT, CAM, TELESYNC, TELECINE, REGIONAL, DVDSCR, Raw-HD]   # not the real release
+    tiers:                          # a release over min_gb and at or under max_gb earns the score
+      - { name: "Size up to 1 GB", min_gb: 0, max_gb: 1, score: 8000 }
+      - { name: "Size 1-2 GB", min_gb: 1, max_gb: 2, score: 6000 }
+      - { name: "Size 2-4 GB", min_gb: 2, max_gb: 4, score: 4000 }
+    max_mb: 4096                    # anything larger is refused outright
+  subtitles:                        # Bazarr: English subtitles for every movie and series
+    language: English
+    code: en
+    providers: [embeddedsubtitles, opensubtitlescom, subf2m, subsource]   # embedded tracks first, then downloaders
+    user_agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36   # subf2m refuses requests without a browser User-Agent
 speech:
   dir: /srv/speech
   port: 8001                        # loopback; Speaches' OpenAI-style API
