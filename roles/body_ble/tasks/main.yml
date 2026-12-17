@@ -5,6 +5,13 @@
     mode: "0755"
   tags: [body_ble]
 
+- name: Create the state dir
+  ansible.builtin.file:
+    path: "{{ body_ble.dir }}/data"
+    state: directory
+    mode: "0755"
+  tags: [body_ble]
+
 - name: Write the compose project
   ansible.builtin.template:
     src: compose.yml.j2
