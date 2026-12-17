@@ -108,7 +108,7 @@ home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0
   dir: /srv/home-assistant
 body_ble:
-  image: "registry.gitlab.com/otium-hq/body-ble:bed0f31c@sha256:cf162b744656e44ab7b01d17a1065c848c4d7ea76fc7717c4aeeb86825b9e39a"
+  image: "registry.gitlab.com/otium-hq/body-ble:b3627e43@sha256:f9ab110117604a474f0c314bfc3f9f248f32e3c290a2992f5154d22b1a151ce3"
   dir: /srv/body-ble
   cfg_path: /etc/body-ble/config.yml
   state_file: /data/state.json
