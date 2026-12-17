@@ -105,6 +105,14 @@ matrix:
 home_assistant:
   image: ghcr.io/home-assistant/home-assistant:2026.12.0
   dir: /srv/home-assistant
+body_ble:
+  image: registry.gitlab.com/otium-hq/body-ble:PENDING   # PENDING: set once body-ble CI publishes the image
+  dir: /srv/body-ble
+  cfg_path: /etc/body-ble/config.yml
+  device_id: renpho-scale
+  esphome_host: 10.0.0.221          # board #2 ESPHome BLE proxy on the LAN
+  esphome_port: 6053
+
 media:
   dir: /srv/media
   data: /srv/media/data             # one tree for downloads and library, so imports are hardlinks

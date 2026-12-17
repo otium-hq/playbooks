@@ -49,6 +49,9 @@
     - tower
     - otium
     - home_assistant
+    # Reason: body-ble CI has not published the image yet; run with --tags body_ble once it has
+    - role: body_ble
+      tags: [body_ble, never]
     - speech
     - garage
     - wger
