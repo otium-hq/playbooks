@@ -8,6 +8,7 @@
   delay: 5
   delegate_to: localhost
   become: false
+  check_mode: false
 
 - name: Fetch the login page
   ansible.builtin.uri:
@@ -16,12 +17,14 @@
   register: login_page
   delegate_to: localhost
   become: false
+  check_mode: false
 
 - name: Caddy serves the static files
   ansible.builtin.uri:
     url: "https://wger.{{ domain }}{{ login_page.content | regex_search('/static/[^\"]+\\.css') }}"
   delegate_to: localhost
   become: false
+  check_mode: false
 
 - name: The default admin password is gone
   # Reason: checked in Django, not by a failed login, so reruns never trip the axes lockout
@@ -30,6 +33,7 @@
     "from django.contrib.auth.models import User; print(User.objects.get(username='admin').check_password('adminadmin'))"
   register: default_pw
   changed_when: false
+  check_mode: false
   failed_when: default_pw.stdout_lines[-1] != 'False'
 
 - name: The admin password from the secrets logs in
@@ -41,6 +45,7 @@
   no_log: true
   delegate_to: localhost
   become: false
+  check_mode: false
 
 - name: Body's API token reads the owner's profile
   ansible.builtin.uri:
@@ -50,6 +55,7 @@
   no_log: true
   delegate_to: localhost
   become: false
+  check_mode: false
 
 - name: PowerSync answers under /ps/
   ansible.builtin.uri:
@@ -60,3 +66,4 @@
   delay: 5
   delegate_to: localhost
   become: false
+  check_mode: false
