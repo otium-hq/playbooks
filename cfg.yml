@@ -59,7 +59,7 @@ comfyui:
   port: 8188                        # loopback only
   gpu: 1                            # GPU 0 is Ollama's first pick
 wger:
-  image: registry.gitlab.com/otium-hq/wger:2.7.0-c447571d@sha256:3b7b61f4d086d14a17fc8fe5833149af13d77f6cbde37c3ac7017188d1c7521b   # our fork, built by its CI
+  image: registry.gitlab.com/otium-hq/wger:2.7.0-a887e537@sha256:f3cbacefeb02649b619de56dbf77e06bd94247087dc30f7aecf3985a28fd97a1   # our fork, built by its CI
   powersync_image: journeyapps/powersync-service:1.29.1
   postgres_image: postgres:15.20-alpine
   redis_image: redis:8.12.0-alpine
